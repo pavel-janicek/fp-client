@@ -119,6 +119,7 @@ internal fun GarminConnectCard(container: AppContainer) {
                 Text(
                     "Activities you record on your Garmin watch reach FitPub automatically, through " +
                         "FP Client's relay, with your default visibility (Settings → Privacy). " +
+                        "Only activities recorded after you connect are imported — past workouts are not backfilled. " +
                         "Your FitPub login never leaves this phone.",
                     style = MaterialTheme.typography.bodySmall,
                 )
