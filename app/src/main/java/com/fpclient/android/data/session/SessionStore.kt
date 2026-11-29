@@ -31,7 +31,7 @@ data class Session(
     /** True when the user skipped login and is browsing the default instance anonymously. */
     val guest: Boolean = false,
 ) {
-    val isLoggedIn: Boolean get() = token.isNotBlank()
+    val isLoggedIn: Boolean get() = token.isNotBlank() && !authExpired
     val isConfigured: Boolean get() = serverUrl.isNotBlank()
 }
 
@@ -156,6 +156,18 @@ class SessionStore(private val context: Context) {
 
     suspend fun updateDisplayName(displayName: String) {
         context.fitPubDataStore.edit { it[Keys.DISPLAY_NAME] = displayName }
+    }
+
+    /**
+     * Marks the stored session as expired without removing the token. Used by the network
+     * interceptor when a background request gets a 401: the token is gone server-side, but
+     * wiping it here would silently boot the user out between sessions. Setting this flag
+     * makes [isLoggedIn] return false immediately (stopping background workers and hiding
+     * authenticated UI) while keeping the username pre-filled on the login screen.
+     * [saveAuth] clears the flag when a fresh login succeeds.
+     */
+    suspend fun markAuthExpired() {
+        context.fitPubDataStore.edit { it[Keys.AUTH_EXPIRED] = true }
     }
 
     suspend fun logout(expired: Boolean = false) {

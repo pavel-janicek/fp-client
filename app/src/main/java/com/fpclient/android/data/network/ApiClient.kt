@@ -94,16 +94,15 @@ class ApiClient(
             }
         }
 
-        if (response.code == 401 && session.isLoggedIn) {
+        if (response.code == 401 && session.token.isNotBlank() && !session.authExpired) {
             // A 401 on a request that carried the stored JWT means the server no longer
-            // accepts this credential and never will again — the token is expired
-            // (fixed-lifetime JWTs), was issued before the `authenticationVersion` claim
-            // became mandatory (FitPub #474 rejects such tokens), or the instance rotated
-            // its signing secret. The server clears its cookie; drop the stored session
-            // locally as well so the app returns to the login screen instead of looping
-            // on "Unauthorized" forever. Requests without a token (guests, failed logins)
-            // are unaffected.
-            runBlocking { sessionStore.logout(expired = true) }
+            // accepts this credential — the token is expired (fixed-lifetime JWTs), was
+            // issued before the authenticationVersion claim became mandatory (FitPub #474),
+            // or the instance rotated its signing secret. Mark the session expired so
+            // isLoggedIn returns false (stops background workers, shows the login screen)
+            // without wiping the stored token: a background worker silently calling logout()
+            // would boot the user out between sessions with no visible explanation.
+            runBlocking { sessionStore.markAuthExpired() }
         }
         response
     }

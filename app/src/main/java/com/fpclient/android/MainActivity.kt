@@ -210,6 +210,7 @@ private fun AuthFlowRoute(container: AppContainer, appViewModel: AppViewModel) {
                 busy = busy,
                 error = error,
                 serverUrl = st.serverUrl,
+                sessionExpired = st.authExpired,
                 onLogin = vm::login,
                 onOpenRegister = { navController.navigate(Routes.REGISTER) },
                 onOpenPasswordReset = { navController.navigate(Routes.PASSWORD_RESET) },

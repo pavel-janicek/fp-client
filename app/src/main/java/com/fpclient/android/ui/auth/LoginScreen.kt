@@ -56,6 +56,7 @@ fun LoginContent(
     busy: Boolean,
     error: String?,
     serverUrl: String,
+    sessionExpired: Boolean = false,
     onLogin: (username: String, password: String) -> Unit,
     onOpenRegister: () -> Unit,
     onOpenPasswordReset: () -> Unit,
@@ -117,11 +118,20 @@ fun LoginContent(
             Spacer(Modifier.width(8.dp))
             Text("Change instance", style = MaterialTheme.typography.labelLarge)
         }
-        Text(
-            "Welcome back to your training",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        if (sessionExpired) {
+            Text(
+                "Your session has expired. Please sign in again.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+        } else {
+            Text(
+                "Welcome back to your training",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
 
         OutlinedTextField(
             value = username,
