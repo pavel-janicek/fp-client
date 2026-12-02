@@ -187,7 +187,7 @@ class GarminConnectSync(
                 }
                 is ApiResult.Error -> {
                     val code = result.statusCode
-                    if (code == 401) return finish(remaining, "Session expired — sign in again", Outcome.DONE)
+                    if (code == 401) return finish(remaining, "FP Client session expired — sign in to FP Client again", Outcome.DONE)
                     if (!isPermanentUploadRejection(code)) return finish(remaining, error, Outcome.RETRY)
                     // FitPub will never take it: drop it from the relay instead of retrying for
                     // 30 days. The original stays in Garmin Connect.

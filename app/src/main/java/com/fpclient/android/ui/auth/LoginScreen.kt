@@ -13,6 +13,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.autofill.AutofillNode
+import androidx.compose.ui.autofill.AutofillType
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalAutofill
+import androidx.compose.ui.platform.LocalAutofillTree
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Person
@@ -31,21 +38,25 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun LoginContent(
     busy: Boolean,
     error: String?,
     serverUrl: String,
+    sessionExpired: Boolean = false,
     onLogin: (username: String, password: String) -> Unit,
     onOpenRegister: () -> Unit,
     onOpenPasswordReset: () -> Unit,
@@ -56,6 +67,22 @@ fun LoginContent(
     var password by rememberSaveable { mutableStateOf("") }
     var showPassword by rememberSaveable { mutableStateOf(false) }
     val host = serverUrl.removePrefix("https://").removePrefix("http://")
+
+    val autofill = LocalAutofill.current
+    val usernameNode = remember {
+        AutofillNode(
+            autofillTypes = listOf(AutofillType.Username, AutofillType.EmailAddress),
+            onFill = { username = it },
+        )
+    }
+    val passwordNode = remember {
+        AutofillNode(
+            autofillTypes = listOf(AutofillType.Password),
+            onFill = { password = it },
+        )
+    }
+    LocalAutofillTree.current += usernameNode
+    LocalAutofillTree.current += passwordNode
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -91,11 +118,20 @@ fun LoginContent(
             Spacer(Modifier.width(8.dp))
             Text("Change instance", style = MaterialTheme.typography.labelLarge)
         }
-        Text(
-            "Welcome back to your training",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        if (sessionExpired) {
+            Text(
+                "Your session has expired. Please sign in again.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+        } else {
+            Text(
+                "Welcome back to your training",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
 
         OutlinedTextField(
             value = username,
@@ -103,7 +139,16 @@ fun LoginContent(
             label = { Text("Username or email") },
             leadingIcon = { Icon(Icons.Outlined.Person, contentDescription = null) },
             singleLine = true,
-            modifier = Modifier.fillMaxWidth().padding(top = 20.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 20.dp)
+                .onGloballyPositioned { usernameNode.boundingBox = it.boundsInWindow() }
+                .onFocusChanged { fs ->
+                    autofill?.run {
+                        if (fs.isFocused) requestAutofillForNode(usernameNode)
+                        else cancelAutofillForNode(usernameNode)
+                    }
+                },
         )
         OutlinedTextField(
             value = password,
@@ -121,7 +166,16 @@ fun LoginContent(
                     )
                 }
             },
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp)
+                .onGloballyPositioned { passwordNode.boundingBox = it.boundsInWindow() }
+                .onFocusChanged { fs ->
+                    autofill?.run {
+                        if (fs.isFocused) requestAutofillForNode(passwordNode)
+                        else cancelAutofillForNode(passwordNode)
+                    }
+                },
         )
 
         if (error != null) {
