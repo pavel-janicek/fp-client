@@ -56,7 +56,7 @@ The roadmap is grouped into three release gates:
 | On-device recording ("Record" feature) | Iteration 8 | **v2.0** |
 | Wear OS companion app | Iteration 9 | **v3.0** |
 | Garmin watch support (Connect IQ companion app) | Iteration 10 | **v4.0** |
-| Multilingual support (community-driven translations) | Iteration 7 (deferred from v2.0, then from v4.0) | **v5.0** |
+| Multilingual support (en + cs + de, maintainer-driven) | Iteration 7 (deferred from v2.0, then from v4.0) | **v5.0** |
 
 Pre-1.0 policy: each completed roadmap iteration bumps the app to
 `0.<N>.0` (`versionName`) and increments `versionCode` by one, so every
@@ -141,7 +141,7 @@ Progress ledger (kept up to date per iteration):
 | **4.2.0** | **Garmin Connect for everyone, instant Garmin import, FitPub 1.4 heatmap, remote profiles, Wear quality fixes** — versionCode 69 / versionName `4.2.0` (`:wear` versionCode 70 / `4.2.0`); `FP-Client/4.2.0` (+ `FP-Client-Wear/4.2.0`) User-Agent. (1) The **Garmin Connect** card is shown to everyone as experimental; the seven-tap tester switch is gone (`126ec0b`). (2) **Instant Garmin import**: with instant delivery on, the relay wakes the phone over ntfy (`fitpub-garmin` tag) and `GarminConnectWorker` runs at once instead of the 15-minute check (`3c50464`); the import notification opens the imported activity (`c582070`). (3) Every push notification opens its own target (`83b51dc`). (4) The Me-tab **heatmap** draws FitPub 1.4's server-rendered PNG tiles; 1.3.x servers keep the cells (`4b6e92f`). (5) **Remote profiles** of users on another FitPub instance are read from that instance and shown in full (`a1ff571`). (6) Followers/following lists follow remote users by their full handle (`c597758`). (7) **Watch**: no black screen after Stop (`e33f635`); after Play rejected `:wear` 68 (Wear quality: missing scrollbar, text cut off on round screens), every scrolling watch screen has a position indicator and round-screen insets (`208a7e7`). API compatibility re-checked against FitPub main 41d3f733 (`c31f56b`). | 🟡 |
 | **4.4.0** | **Privacy onboarding and visibility UX** — versionCode 73 / versionName `4.4.0` (`:wear` versionCode 74 / `4.4.0`); `FP-Client/4.4.0` User-Agent. (1) Post-login onboarding screen lets new users choose default activity visibility (Public / Followers / Only me) on first run; skip keeps the PRIVATE default from 4.3.0. Tracked via `OnboardingStore`. (2) Server setup screen redesigned with three tiles — fitpub.social, makni.cz, Vlastní — the quick-pick tiles connect directly, Vlastní reveals the text field. (3) Edit activity dialog gains a FilterChip row for changing visibility alongside title and description; API already supported this, only the UI was missing. (4) "My activities" tab shows a small emoji chip (🔒/👥/🌍) on each activity card so visibility is visible at a glance. | 🟡 |
 | **4.3.0** | **Watch fits round screens at any scroll position, followers-only federated activities, abuse reports** — versionCode 71 / versionName `4.3.0` (`:wear` versionCode 72 / `4.3.0`); `FP-Client/4.3.0` (+ `FP-Client-Wear/4.3.0`) User-Agent. (1) **Watch**: Play rejected `:wear` 70 again ("Watch shapes"); every watch list is now a `RoundSafeList` that scales each item to fit inside the circle at any scroll position (`76f954f`, see the note below the 4.2.0 notes). (2) A followers-only activity from another FitPub instance, whose origin refuses the anonymous detail read, shows the tapped timeline copy with a "Summary only" notice (`6dc4605`). (3) **Abuse reports** (FitPub 1.4, #566): a flag on activities and local profiles, shown only when the server says the report is eligible (`19f8fde`). API compatibility re-checked against FitPub main 45f77427 (`54ba2e3`). | 🟡 |
-| **5.0** | + Iteration 7 (moved from 2.0 by release decision 2026-09-20, then from 4.0 to 5.0 by release decision 2026-10-14 to make room for Garmin support — translations still ship as the very last thing) — community-driven translations: full string externalization + per-app language selection (7a), Weblate project & sync (7b), CI guardrails (7c), store-listing translations (7d). See the Iteration 7 section below for the full sub-step plan. | ⬜ |
+| **5.0** | + Iteration 7 (moved from 2.0 by release decision 2026-09-20, then from 4.0 to 5.0 by release decision 2026-10-14 to make room for Garmin support — translations still ship as the very last thing) — translations en + cs + de (decision 2026-12-03: no Weblate, no over-the-air strings): string externalization (7a), cs/de translations (7b), language picker + guardrails (7c), beyond strings (7d), store listing (7e). See the Iteration 7 section below for the full sub-step plan. | ⬜ |
 
 ## Roadmap — one prompt per iteration
 
@@ -516,101 +516,106 @@ Point 3 is done too (2026-10-23). `MapCanvas` draws the owner's zones as translu
 
 > 🚩 Release gate: this gate originally covered Iterations 7+8 as **v2.0** (everything through Iteration 6 was v1.0). Iteration 7 (translations) has been **deferred to v4.0** by release decision 2026-09-20 — it now ships as the very last thing; v2.0 contains Iteration 8 only. Release decision 2026-10-14 moved it once more, to **v5.0**, because v4.0 is now Garmin watch support (Iteration 10).
 
-### Iteration 7 — Multilingual support (community-driven translations) — ships as **v5.0** (deferred from v2.0, then from v4.0)
-Goal: make every user-visible word in the app translatable and let the FitPub
-community translate it without ever touching code. Chosen platform: **Weblate**
-(open source, self-hostable, free hosting for free-software projects, native
-GitHub integration) — it matches this project's F-Droid / de-googled audience,
-and the same workflow also translates the Google Play and F-Droid listings via
-the existing `fastlane/metadata/android/` directory.
+### Iteration 7 — Multilingual support (maintainer-driven translations: en + cs + de) — ships as **v5.0** (deferred from v2.0, then from v4.0)
+Goal: make every user-visible word in the phone app and the Wear OS app
+translatable, and ship **English, Czech and German** from day one. The
+translations are done by Claude in the same commit as the English text, so a
+language is never behind.
 
-Suggested split into sub-steps (one prompt each if done iteratively):
+Decision record (2026-12-03; replaces the earlier community/Weblate plan):
+- **No community translations, no Weblate.** That is too much infrastructure for
+  a hobby project with no translators lined up yet. Revisit only if someone
+  actually asks to translate.
+- **No over-the-air translations** (e.g. JSON fetched from GitHub `main` at
+  runtime) for now:
+  - A bad commit (a broken `%1$s` placeholder) would reach every user at once,
+    with no Play review and no staged rollout. A broken placeholder can crash
+    `String.format`.
+  - Old app versions would read keys meant for newer ones, so it would need
+    schema versioning, validation and a bundled fallback anyway.
+  - The app would contact GitHub (Microsoft) on top of the user's own FitPub
+    instance and the Garmin relay. That is a privacy cost for a Fediverse
+    audience, and it would have to be declared in Data safety.
+  - Releases ship about every two weeks, so a translation typo can wait for the
+    next one.
+- **Format: native Android resources** (`values/`, `values-cs/`, `values-de/`
+  `strings.xml`), the Android equivalent of the compiled ARB files in Zónový
+  úklid. They come with `<plurals>` (Czech needs one / few / many / other,
+  e.g. 1 kilometr, 2 kilometry, 5 kilometrů, 1,5 kilometru) and the per-app
+  language picker in Android 13+ system settings. Lint
+  `MissingTranslation` fails the build, not the user.
 
-**7a — String externalization audit**
-> "Make the app fully localizable: sweep every screen (Compose `Text`,
-> `contentDescription`, dialogs, snackbars, notification texts — including the
-> future TrackRecordingService notification from Iteration 8, `ErrorMessages.kt`,
-> activity-type labels, permission rationales) and move every user-visible
-> literal into `res/values/strings.xml`, replacing in code with
-> `stringResource(R.string.…)` / `pluralStringResource` in composables and
-> `context.getString(...)` in ViewModels/services. Never build sentences by
-> concatenating translated fragments — use positional formatted arguments
-> (`%1$s`) so word order can differ per language, and `<plurals>` for anything
-> countable (activities, comments, followers, kilometers). Add per-app language
-> selection working on all supported APIs: `localeConfig` (locales_config.xml) +
-> native `LocaleManager` on API 33+, backported via
-> `AppCompatDelegate.setApplicationLocales` (appcompat 1.6) below, exposed as
-> Settings → Appearance → Language with a 'System default' entry. Turn lint
-> `MissingTranslation`/`ExtraTranslation` into errors, and verify no screen
-> regresses with Android pseudolocales (en-XA, ar-XB) before considering the
-> audit done."
+Scale (estimate 2026-12-03): `app` has 1 string in `strings.xml` and `wear`
+has 2. About 270 distinct literals sit in `Text("…")` alone. With content
+descriptions, snackbars, notifications and `ErrorMessages.kt` the total is
+roughly 400–600 strings. **Externalizing them (7a) is the bulk of the work.**
 
-**7b — Weblate project & component setup**
-> "Set up a community translation workflow on Weblate (self-hosted, or the free
-> for free-software hosted.weblate.org / translate.codeberg.org): create project
-> 'FP Client' with two components — (1) 'Android app' translating
-> `app/src/main/res/values/strings.xml` across `values-<lang>/` directories,
-> and (2) 'Store metadata' translating
-> `fastlane/metadata/android/en-US/` (title.txt, short_description.txt,
-> full_description.txt, changelogs/) across per-locale metadata directories.
-> Configure the Weblate↔GitHub sync so translator commits land via a
-> `translations` branch reviewed before merge; enable translation memory, a
-> glossary for FitPub-specific terms (activity, boost, federation, instance,
-> privacy zone, kudos), and the 'needs editing' review workflow so a change to
-> the English source automatically flags affected translations for rework."
+Open decisions (answer before 7a starts):
+1. Czech **tykání or vykání**? German **du or Sie**? (The Fediverse leans
+   informal.)
+2. **Glossary:** activity, boost, federation, instance, privacy zone, kudos,
+   visibility levels. Follow the FitPub web UI / makni.cz wording where it
+   exists?
+3. Can the maintainer proofread **German**, at least roughly? If not, a native
+   speaker should look at the Wear OS strings and the store listing at minimum.
+4. **Play Store listing and release notes** in cs-CZ and de-DE too (three
+   `<lang>` blocks, max 500 chars each, per release)?
 
-**7c — CI & sync guardrails**
-> "Add GitHub Actions guardrails so translations can never break the build: a
-> lint step failing on hardcoded strings or missing-source translations; a
-> placeholder-consistency script asserting every locale keeps the same `%1$s`-style
-> arguments and plural categories as the English source; and a scheduled job that
-> pulls completed Weblate translations (via its REST API or a git pull of the
-> translations branch), builds the app, and opens a PR when new strings arrive.
-> `values/strings.xml` (English) is the single source of truth and is only ever
-> changed through normal code PRs — translator files under `values-*/` are
-> written exclusively by the Weblate sync. Add a CI pseudolocale build to catch
-> layout overflow early, plus a longest-string smoke check (German/Dutch
-> typically the worst case for expansion)."
+Sub-steps (one prompt each):
 
-**7d — Culturalization beyond strings**
-> "Audit the non-string side of localization: dates/times rendered via localized
-> `java.time` formatters rather than hardcoded patterns; decouple the units
-> preference (km/mi in Format.kt / Settings) from the device locale — an athlete
-> may want imperial units in a German UI and vice versa, so units must remain an
-> independent setting; make layouts tolerate text expansion (wrapping instead of
-> truncation, no fixed-width labels, autotexts sized for the longest locale); use
-> `start`/`end` (never `left`/`right`) and AutoMirrored icons so RTL languages
-> mirror correctly; keep map tiles and osmdroid language-neutral; document in the
-> README which languages ship and how the build consumes translations."
+**7a — String externalization (phone + watch)**
+> "Make the app and the Wear OS app fully localizable: sweep every screen
+> (Compose `Text`, `contentDescription`, dialogs, snackbars, notification texts
+> incl. TrackRecordingService and the Wear workout notifications,
+> `ErrorMessages.kt`, activity-type labels, permission rationales, tiles) and
+> move every user-visible literal into `res/values/strings.xml` of its module,
+> replacing in code with `stringResource` / `pluralStringResource` in
+> composables and `context.getString(...)` in ViewModels/services/workers.
+> Never build sentences from translated fragments: use positional arguments
+> (`%1$s`) so word order can differ, and `<plurals>` for anything countable.
+> Every string gets a `<!-- … -->` comment with where it appears and, on the
+> watch, a length limit. Work screen by screen in small commits; English
+> behaviour must not change."
 
-**7e — Launch & community call**
-> "Seed Weblate with 2–3 languages translated by the maintainer (e.g. Czech and
-> German, matching the project's audience) so new translators see a working
-> example instead of an empty project; add a 'Help translate FP Client' entry to
-> Settings → About linking to the Weblate project, and a README section with
-> translator instructions (join Weblate, claim a language, review workflow);
-> ship localized fastlane changelogs and store listings from the next release
-> onward; announce the call for language maintainers in the FitPub Matrix room
-> and GitHub Discussions. Record the shipped locale list in PLAN.md."
+**7b — Czech and German translations**
+> "Create `values-cs/strings.xml` and `values-de/strings.xml` for `app` and
+> `wear`, following the glossary and the tone decisions above. Fill all Czech
+> plural categories (one/few/many/other). Keep watch strings short: German
+> compounds must fit a round screen, so use a shorter wording rather than
+> truncation. From now on, any new or changed English string gets its cs + de
+> translation in the same commit."
+
+**7c — Language picker and guardrails**
+> "Add `localeConfig` (`locales_config.xml`: en, cs, de) so Android 13+ shows the
+> per-app language setting, and an in-app Settings → Appearance → Language with
+> 'System default' via `AppCompatDelegate.setApplicationLocales`. Make lint
+> `MissingTranslation`, `ExtraTranslation` and `HardcodedText` errors. Add a
+> unit test that every locale has the same placeholders and plural categories
+> as English. Check every screen with the pseudolocales (en-XA, ar-XB) and in
+> German for overflow, phone and watch."
+
+**7d — Beyond strings**
+> "Dates and times through localized `java.time` formatters (no hardcoded
+> patterns); decimal separators via the locale (1,5 km in cs/de); units (km/mi)
+> stay an independent setting, never derived from the locale; layouts wrap
+> instead of truncating; `start`/`end` instead of `left`/`right`."
+
+**7e — Store and release**
+> "If decision 4 is yes: cs-CZ and de-DE Play listings (title, short and full
+> description) and release notes per release. Mention the supported languages
+> in the README and the GitHub release. Record the shipped locale list in
+> PLAN.md."
 
 Notes:
-- Why Weblate and not Crowdin / Transifex / POEditor: those are free for OSS but
-  proprietary; Weblate is AGPL, self-hostable, and its VCS-native workflow means
-  translations arrive as ordinary git commits — no proprietary tooling anywhere in
-  the F-Droid build-from-source pipeline.
-- Keep the translation surface small and sustainable: prefer reusing existing
-  strings over one-off variants, and keep `full_description.txt` short — every
-  extra word is a word a volunteer must translate and re-review forever.
-- English source strings carry developer-readable `comments` (the `<!-- … -->`
-  above each string) explaining context and length constraints — translators see
-  these in Weblate; a string without context WILL be mistranslated.
-- Note (ordering): this iteration was originally planned to precede Iteration 8
-  so the recording UI and its foreground-service notification would be born
-  translatable rather than retrofitted. It has since been deferred past 2.0 and
-  3.0 entirely (release decision 2026-09-20), so Iteration 8's UI already exists
-  in English-only literals — 7a's string-externalization audit must also cover
-  everything Iteration 8 added (recording screens, notification, summary,
-  errors).
+- English `values/strings.xml` is the single source of truth. Translations are
+  never machine-synced from anywhere; they change only in normal commits.
+- Keep the surface small: reuse strings instead of near-duplicates. Every extra
+  string is three strings forever.
+- Iteration 8 (recording), 9 (Wear OS) and 10 (Garmin) UIs were all built
+  English-only, so 7a must cover them too.
+- Over-the-air strings can be reconsidered later. Prerequisites: a pinned
+  per-version file (not `main`), validation against the bundled keys and
+  placeholders, a bundled fallback, and a Data safety update.
 
 
 ### Iteration 8 — On-device activity recording ("Record" feature)
