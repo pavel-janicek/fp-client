@@ -550,12 +550,15 @@ has 2. About 270 distinct literals sit in `Text("…")` alone. With content
 descriptions, snackbars, notifications and `ErrorMessages.kt` the total is
 roughly 400–600 strings. **Externalizing them (7a) is the bulk of the work.**
 
-Open decisions (answer before 7a starts):
-1. Czech **tykání or vykání**? German **du or Sie**? (The Fediverse leans
-   informal.)
-2. **Glossary:** activity, boost, federation, instance, privacy zone, kudos,
-   visibility levels. Follow the FitPub web UI / makni.cz wording where it
-   exists?
+Decided (2026-12-03):
+1. **Tone: informal.** Czech **tykání**, German **du**.
+2. **Glossary: follow makni.cz.** Czech terms (activity, boost, federation,
+   instance, privacy zone, kudos, visibility levels, …) are taken from the
+   FitPub web UI as makni.cz shows it. Before 7b, collect them into a glossary
+   table here. German has no makni.cz source: use FitPub's own German strings
+   where they exist, otherwise common Mastodon German wording.
+
+Still open (answer before 7b):
 3. Can the maintainer proofread **German**, at least roughly? If not, a native
    speaker should look at the Wear OS strings and the store listing at minimum.
 4. **Play Store listing and release notes** in cs-CZ and de-DE too (three
