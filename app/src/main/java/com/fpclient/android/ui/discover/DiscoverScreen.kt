@@ -36,7 +36,11 @@ import com.fpclient.android.ui.components.EmptyState
 import com.fpclient.android.ui.components.ErrorState
 import com.fpclient.android.ui.components.LoadingIndicator
 import com.fpclient.android.ui.components.UserAvatar
+import com.fpclient.android.data.session.SessionStore
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -45,6 +49,7 @@ import kotlinx.coroutines.launch
 
 class DiscoverViewModel(
     private val users: UserRepository,
+    private val ownUsername: suspend () -> String = { "" },
 ) : ViewModel() {
 
     data class UiState(
@@ -52,8 +57,15 @@ class DiscoverViewModel(
         val error: String? = null,
         val query: String = "",
         val results: List<UserDto> = emptyList(),
-        /** Usernames currently mid follow-toggle, so the button can show a spinner. */
+        /** Handles ([UserDto.fullHandle]) currently mid follow request, so the button can show a spinner. */
         val busyUsers: Set<String> = emptySet(),
+        /**
+         * The viewer's follow status per handle: NONE, PENDING, ACCEPTED or REJECTED, as the
+         * server names it. A handle missing here is still being asked about (no button yet).
+         */
+        val followStatuses: Map<String, String> = emptyMap(),
+        /** The signed-in user's own handle: their row gets no follow button. */
+        val ownHandle: String? = null,
     )
 
     private val _ui = MutableStateFlow(UiState())
@@ -118,7 +130,11 @@ class DiscoverViewModel(
                     domain = actor.domain,
                     handle = actor.handle,
                 )
-                _ui.value = _ui.value.copy(loading = false, results = listOf(asUserDto))
+                _ui.value = _ui.value.copy(
+                    loading = false,
+                    results = listOf(asUserDto),
+                    followStatuses = mapOf(asUserDto.fullHandle to (actor.followStatus ?: "NONE")),
+                )
             }
             is ApiResult.Error ->
                 _ui.value = _ui.value.copy(loading = false, error = result.message)
@@ -127,27 +143,69 @@ class DiscoverViewModel(
 
     private suspend fun searchLocal(query: String) {
         when (val result = users.search(query)) {
-            is ApiResult.Success -> _ui.value =
-                _ui.value.copy(loading = false, results = result.data.content)
+            is ApiResult.Success -> showLocal(result.data.content)
             is ApiResult.Error -> _ui.value = _ui.value.copy(loading = false, error = result.message)
         }
     }
+
+    /**
+     * Shows local search or browse hits, then asks the server how the viewer follows each.
+     * Search and browse do not carry that (their `isFollowing` is never filled), so every row
+     * used to offer "Request to follow", even for athletes already followed (4.5.0).
+     */
+    private suspend fun showLocal(results: List<UserDto>) {
+        val own = ownUsername().takeIf { it.isNotBlank() }
+        val ownHandle = results.firstOrNull { own != null && it.username.equals(own, ignoreCase = true) }?.fullHandle
+        _ui.value = _ui.value.copy(loading = false, results = results, ownHandle = ownHandle, followStatuses = emptyMap())
+        val statuses = coroutineScope {
+            results.filter { it.fullHandle != ownHandle && !it.username.isNullOrBlank() }.map { user ->
+                async { user.fullHandle to followStatusOf(user.username!!) }
+            }.awaitAll()
+        }.toMap()
+        // Another search may have replaced the list meanwhile: keep only what still shows.
+        val shown = _ui.value.results.map { it.fullHandle }.toSet()
+        _ui.value = _ui.value.copy(followStatuses = _ui.value.followStatuses + statuses.filterKeys { it in shown })
+    }
+
+    /** NONE when the server cannot say, so the row still offers to follow. */
+    private suspend fun followStatusOf(username: String): String =
+        when (val result = users.followStatus(username)) {
+            is ApiResult.Success -> when {
+                result.data.isAccepted -> "ACCEPTED"
+                result.data.isPending -> "PENDING"
+                else -> result.data.status?.uppercase() ?: "NONE"
+            }
+            is ApiResult.Error -> "NONE"
+        }
 
     private suspend fun browse() {
         _ui.value = _ui.value.copy(loading = true, error = null)
         when (val result = users.browse()) {
-            is ApiResult.Success -> _ui.value =
-                _ui.value.copy(loading = false, results = result.data.content)
+            is ApiResult.Success -> showLocal(result.data.content)
             is ApiResult.Error -> _ui.value = _ui.value.copy(loading = false, error = result.message)
         }
     }
 
-    fun follow(userHandle: String) {
+    /**
+     * Sends a follow request. A row offers it only while not following and nothing is pending,
+     * so a second tap cannot send the request again. On success the row shows the server's new
+     * status for a local athlete (it may accept at once), or "Request sent" for a remote one.
+     */
+    fun follow(user: UserDto) {
+        val handle = user.fullHandle
+        if (handle in _ui.value.busyUsers || followButton(_ui.value.followStatuses[handle]) != FollowButton.REQUEST) return
         viewModelScope.launch {
-            _ui.value = _ui.value.copy(busyUsers = _ui.value.busyUsers + userHandle, error = null)
-            val result = users.follow(userHandle)
+            _ui.value = _ui.value.copy(busyUsers = _ui.value.busyUsers + handle, error = null)
+            val result = users.follow(handle)
+            val status = when {
+                result is ApiResult.Error -> _ui.value.followStatuses[handle]
+                user.domain == null && !user.username.isNullOrBlank() ->
+                    followStatusOf(user.username).takeIf { it != "NONE" } ?: "PENDING"
+                else -> "PENDING"
+            }
             _ui.value = _ui.value.copy(
-                busyUsers = _ui.value.busyUsers - userHandle,
+                busyUsers = _ui.value.busyUsers - handle,
+                followStatuses = if (status == null) _ui.value.followStatuses else _ui.value.followStatuses + (handle to status),
                 error = if (result is ApiResult.Error) result.message else null,
             )
         }
@@ -155,7 +213,18 @@ class DiscoverViewModel(
 
     companion object {
         fun factory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
-            initializer { DiscoverViewModel(container.userRepository) }
+            initializer {
+                DiscoverViewModel(container.userRepository) { container.sessionStore.currentSession().username }
+            }
         }
     }
+}
+
+/** What a Discover row offers for the viewer's follow [status] (the server's NONE/PENDING/ACCEPTED/REJECTED). */
+enum class FollowButton { REQUEST, SENT, FOLLOWING }
+
+fun followButton(status: String?): FollowButton = when (status?.uppercase()) {
+    "ACCEPTED" -> FollowButton.FOLLOWING
+    "PENDING" -> FollowButton.SENT
+    else -> FollowButton.REQUEST
 }
