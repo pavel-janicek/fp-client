@@ -440,6 +440,51 @@ Point 2 is done (2026-10-26, not yet tried on a phone; the relay side is in dock
 - `InstantDeliveryService` treats a message tagged `fitpub-garmin` as "collect the mailbox now": it enqueues `GarminConnectWorker` and posts nothing.
 - The relay publishes only to its own `RELAY_NTFY_URL`, with the constant body "garmin" at minimum priority, and never logs the topic. Without `RELAY_NTFY_URL` it answers 503 and the phone stays on the 15-minute check.
 
+### UNA Watch import over Bluetooth — ⬜ idea, researched 2026-12-07 (not scheduled)
+
+**Question (maintainer, 2026-12-07).** Could FP Client import workouts from UNA Watch (<https://unawatch.com/>), ideally by extending the Garmin relay in dockerized-server?
+
+**Findings (from unawatch.com, the SDK docs at <https://www.developers.unawatch.com/latest/> and the public GitHub repos `UNAWatch/una-sdk` and `UNAWatch/una-kernel-public`):**
+- **No cloud API.** There is no OAuth, webhook, partner programme or Health Connect. The site names only "Syncs to Strava". **The relay pattern cannot be reused**, because there is no server to pull from.
+- **Strava sync is done by UNA's closed phone app.** An activity app only declares `"stravaExport": true` in its `app-manifest.json`, which tells the phone app what to offer. Neither the firmware nor the SDK contains a network call.
+- **The on-watch SDK does not help.** It is C++ with an MIT licence. It has no phone messaging, no HTTP and no custom BLE service. An app sees only its own folder (plus `../SharedData/`), so it cannot read the stock Workout app's activities. There is no "workout ended" trigger for a resident service. A watch app (like the old FP Wear) would add work without opening a new path.
+- **Bluetooth File Transfer Service (documented)** (`Docs/BLE-File-Transfer-Service.md`):
+  - Service `0xFEBB`, Raw Transfer characteristic `ADAF0002-4669-6C65-5472-616E73666572` (write without response plus notify), Version characteristic `ADAF0001-…`.
+  - Based on the Adafruit CircuitPython BLE File Transfer protocol, version 4. UNA's version 5 adds windowed reads and writes and a CRC-32 `DIGEST`.
+  - Commands: READ, WRITE, DELETE, MKDIR, LISTDIR, MOVE, DIGEST.
+  - Requires a bonded, encrypted connection.
+  - Stock activities are FIT files under `/Apps/Workout/Activity/<yyyymm>/activity_….fit`.
+- **"Activity ended" event (undocumented, firmware source only):**
+  - Custom command service `554E4100-A2CF-4DF8-0000-7E1E48595106`: command characteristic `…-0001-…`, event characteristic `…-0002-…` (notify).
+  - When an app saves an activity, `Backend::onNewActivity` sends `ACTIVITY_SESSION_ENDED` (`0x01`, padding byte, then the `uint64` app id).
+  - It is sent **only if a phone is connected and subscribed at that moment**. Otherwise it is dropped and never re-sent.
+- **USB:** the watch mounts as a drive labelled "UNA WATCH". Copying the FIT files to a computer and using the existing manual FIT upload should work today with no code. Unverified: we have no watch.
+
+**Proposed design (app only; server and relay unchanged):**
+1. **Pairing:** a "UNA Watch" card in Settings → Watches. Pair the watch with a bonded, encrypted connection, preferably through Android's companion device pairing. Read Device Information `0x2A26` for the firmware version.
+2. **"Sync now":**
+   - Over FTS, LISTDIR `/Apps/Workout/Activity/` and its month folders.
+   - READ each FIT not yet imported and check it with DIGEST on version 5 or later.
+   - Upload with `activities.uploadFile` using the default visibility, the same way `GarminConnectSync` does, with the existing start-time duplicate check (`09e109a`). Description: "UNA Watch".
+   - Remember imported paths and digests locally. **Never delete files on the watch.**
+3. **Catch-up:** run the same listing after every (re)connection. This is the safety net for workouts recorded with the phone out of range.
+4. **Automatic (second step):**
+   - Keep a background connection (companion device presence, or a foreground service).
+   - Subscribe to the event characteristic, and on `ACTIVITY_SESSION_ENDED` run step 2.
+   - The event only speeds things up. Correctness rests on step 3, as ntfy only wakes the Garmin import.
+
+**Risks / open questions:**
+- **UNA's own app:** unknown whether the watch accepts two connections at once. If not, the user chooses between UNA's app (Strava, watch settings) and FP Client.
+- **Undocumented event:** the event and its UUIDs are only in the firmware source and can change without notice. FTS itself is documented as the integration interface.
+- **Android background BLE:** needs companion device or foreground-service permissions, which are sensitive on Google Play.
+- **Testing:**
+  - Impossible without a UNA watch. The SDK simulator covers watch apps, not BLE.
+  - FTS could be partly tested against an Adafruit FTS implementation, for example CircuitPython on a cheap nRF52 board.
+- **Scope:** by the hobby-project rule (2026-10-27) no new brands unprompted. Build only when a real user with a UNA watch asks.
+- **UNA help centre:** unawatch.zendesk.com refused automated access. Check by hand whether UNA's app can export or share a FIT. If it can, sharing into FP Client needs no code.
+
+**Effort estimate:** step 1 to 3 (manual sync) is roughly a few days plus on-watch debugging. Step 4 is about as much again. The BLE layer would be new code: the app has no Bluetooth code today. Start with steps 1 to 3 and add step 4 once it works on a real watch.
+
 ### Privacy zones in the activity detail (4.1.0) — ✅ done (not yet tried on a phone)
 
 **Problem (maintainer, 2026-10-23).** A route that lies inside a privacy zone behaves badly.
