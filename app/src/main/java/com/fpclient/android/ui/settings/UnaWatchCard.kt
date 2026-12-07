@@ -88,6 +88,12 @@ internal fun UnaWatchCard(container: AppContainer) {
                     Text("Choose UNA Watch")
                 }
             } else {
+                if (current.linkedAtEpochMs > 0) {
+                    Text(
+                        "Importing workouts recorded since ${importSince(current.linkedAtEpochMs)}.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
                 status.lastError?.takeIf { !status.running }?.let {
                     Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                 }

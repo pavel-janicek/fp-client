@@ -90,6 +90,12 @@ internal fun GarminConnectCard(container: AppContainer) {
 
             val linked = mailbox != null && status.linked
             if (linked) {
+                if (status.linkedAtEpochMs > 0) {
+                    Text(
+                        "Importing activities recorded since ${importSince(status.linkedAtEpochMs)}.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
                 if (!status.activityExport) {
                     Text(
                         "Garmin does not share your activities with FP Client. Allow \"Activities\" " +
@@ -195,6 +201,9 @@ internal fun GarminConnectCard(container: AppContainer) {
         )
     }
 }
+
+/** The date imports start from, as the card shows it ("7 Dec 2026", in the phone's locale). */
+internal fun importSince(epochMs: Long): String = DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(epochMs))
 
 private fun summary(hasMailbox: Boolean, status: GarminConnectStatus): String = when {
     hasMailbox && status.linked -> buildString {

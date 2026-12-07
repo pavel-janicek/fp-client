@@ -34,6 +34,8 @@ data class GarminConnectStatus(
     /** "relink", "replaced" or "deregistered" when a link ended without the phone asking. */
     val linkLost: String? = null,
     val waitingFiles: Int = 0,
+    /** When the Garmin account was linked (the relay's `linkedAt`), or 0 if unknown. */
+    val linkedAtEpochMs: Long = 0,
     val lastSyncEpochMs: Long = 0,
     val lastError: String? = null,
 )
@@ -54,6 +56,7 @@ class GarminConnectStore internal constructor(private val prefs: SharedPreferenc
         const val ACTIVITY_EXPORT = "activity_export"
         const val LINK_LOST = "link_lost"
         const val WAITING = "waiting_files"
+        const val LINKED_AT = "linked_at"
         const val LAST_SYNC = "last_sync"
         const val LAST_ERROR = "last_error"
         const val OBSOLETE_TESTING = "testing"
@@ -88,6 +91,7 @@ class GarminConnectStore internal constructor(private val prefs: SharedPreferenc
         activityExport = prefs.getBoolean(Keys.ACTIVITY_EXPORT, false),
         linkLost = prefs.getString(Keys.LINK_LOST, null),
         waitingFiles = prefs.getInt(Keys.WAITING, 0),
+        linkedAtEpochMs = prefs.getLong(Keys.LINKED_AT, 0),
         lastSyncEpochMs = prefs.getLong(Keys.LAST_SYNC, 0),
         lastError = prefs.getString(Keys.LAST_ERROR, null),
     )
@@ -117,7 +121,7 @@ class GarminConnectStore internal constructor(private val prefs: SharedPreferenc
             .remove(Keys.RELAY).remove(Keys.ID).remove(Keys.TOKEN)
             .remove(Keys.PUBLIC_KEY).remove(Keys.PRIVATE_KEY).remove(Keys.AUTH_SECRET)
             .remove(Keys.LINKED).remove(Keys.ACTIVITY_EXPORT).remove(Keys.LINK_LOST)
-            .remove(Keys.WAITING).remove(Keys.LAST_SYNC).remove(Keys.LAST_ERROR).remove(Keys.WAKE_TOPIC)
+            .remove(Keys.WAITING).remove(Keys.LINKED_AT).remove(Keys.LAST_SYNC).remove(Keys.LAST_ERROR).remove(Keys.WAKE_TOPIC)
             .commit()
         mutableMailbox.value = null
         mutableStatus.value = GarminConnectStatus()
@@ -130,6 +134,7 @@ class GarminConnectStore internal constructor(private val prefs: SharedPreferenc
             .putBoolean(Keys.ACTIVITY_EXPORT, next.activityExport)
             .putString(Keys.LINK_LOST, next.linkLost)
             .putInt(Keys.WAITING, next.waitingFiles)
+            .putLong(Keys.LINKED_AT, next.linkedAtEpochMs)
             .putLong(Keys.LAST_SYNC, next.lastSyncEpochMs)
             .putString(Keys.LAST_ERROR, next.lastError)
             .apply()
