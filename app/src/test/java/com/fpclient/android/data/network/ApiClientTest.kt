@@ -16,7 +16,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.mockito.ArgumentMatchers.anyBoolean
 import org.mockito.Mockito.mock
+import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
@@ -135,16 +137,34 @@ class ApiClientTest {
     }
 
     @Test
-    fun unauthorizedResponse_clearsTheStoredSession() = runTest {
+    fun unauthorizedResponse_marksTheSessionExpiredWithoutWipingIt() = runTest {
         // The server (FitPub #474) rejects JWTs without the `authenticationVersion` claim
-        // and clears its cookie — a stored stale token can never recover. The interceptor
-        // must drop the local session so the app returns to the login screen.
+        // and clears its cookie — a stored stale token can never recover. Since 7b3f520 the
+        // interceptor only marks the session expired: isLoggedIn turns false (background
+        // workers stop, the login screen says why) and the token and username stay, because a
+        // background job calling logout() used to boot the user out with no explanation.
         server.enqueue(MockResponse().setResponseCode(401).setBody("""{"error":"Unauthorized"}"""))
 
         val response = apiClient.api.getActivity("8f2b6f9e-1")
 
         assertFalse(response.isSuccessful)
         assertEquals(401, response.code())
-        verify(sessionStore).logout(expired = true)
+        verify(sessionStore).markAuthExpired()
+        verify(sessionStore, never()).logout(anyBoolean())
+    }
+
+    @Test
+    fun unauthorizedResponse_onAnAlreadyExpiredSession_changesNothing() = runTest {
+        val url = server.url("/").toString().trimEnd('/')
+        `when`(sessionStore.session).thenReturn(
+            MutableStateFlow(Session(serverUrl = url, token = "jwt-1", authExpired = true)),
+        )
+        server.enqueue(MockResponse().setResponseCode(401).setBody("""{"error":"Unauthorized"}"""))
+
+        val response = apiClient.api.getActivity("8f2b6f9e-1")
+
+        assertEquals(401, response.code())
+        verify(sessionStore, never()).markAuthExpired()
+        verify(sessionStore, never()).logout(anyBoolean())
     }
 }
