@@ -13,7 +13,8 @@ import java.util.zip.CRC32
 /**
  * "Sync now" for a UNA Watch (PLAN "UNA Watch import over Bluetooth", steps 1-3): reads the FIT
  * files of every activity app on the watch over the File Transfer Service and uploads the new
- * ones to FitPub with the default visibility.
+ * ones to FitPub with the default visibility. Only workouts recorded since the watch was linked
+ * ([UnaWatchDevice.linkedAtEpochMs]) are imported, as for Garmin Connect: no backfill.
  *
  * Every sync walks all activity folders, not only the newest, so workouts recorded while the
  * phone was away are caught up the next time. Imported files are remembered by path and size
@@ -47,10 +48,12 @@ class UnaWatchSync(
         try {
             val fts = UnaFtsClient(transport)
             store.progress("Looking for workouts…")
-            val files = findUnaWorkouts(fts).filterNot { store.isImported(UnaWatchStore.key(it.path, it.size)) }
+            val files = findUnaWorkouts(fts)
+                .filter { it.savedSince(device.linkedAtEpochMs) }
+                .filterNot { store.isImported(UnaWatchStore.key(it.path, it.size)) }
             for ((index, file) in files.withIndex()) {
                 store.progress("Importing ${index + 1} of ${files.size}…")
-                when (val outcome = importOne(fts, file, session.username)) {
+                when (val outcome = importOne(fts, file, session.username, device.linkedAtEpochMs)) {
                     is Outcome.Imported -> { imported++; onImported(outcome.activityId) }
                     Outcome.Skipped -> Unit
                     is Outcome.Rejected -> error = outcome.message
@@ -73,7 +76,7 @@ class UnaWatchSync(
         data class Stop(val message: String) : Outcome
     }
 
-    private suspend fun importOne(fts: UnaFtsClient, file: UnaWatchFile, username: String): Outcome {
+    private suspend fun importOne(fts: UnaFtsClient, file: UnaWatchFile, username: String, linkedAtMs: Long): Outcome {
         val key = UnaWatchStore.key(file.path, file.size)
         val data = fts.read(file.path)
         if (data.size.toLong() != file.size) return Outcome.Stop("${file.path} changed while it was read. Try again")
@@ -81,8 +84,14 @@ class UnaWatchSync(
             val crc = CRC32().apply { update(data) }.value
             if (digest.size != file.size || digest.crc32 != crc) return Outcome.Stop("${file.path} arrived damaged. Try again")
         }
-        // A workout already on FitPub (a reinstall, or an upload whose answer was lost).
         val startMs = withContext(Dispatchers.Default) { UnaFitStart.epochMs(data) }
+        // The file time decides first; the FIT start catches a file the watch left undated, or
+        // an older workout saved after linking. Remembered, so it is not read again.
+        if (startMs != null && startMs < linkedAtMs - LINK_GRACE_MS) {
+            store.markImported(key)
+            return Outcome.Skipped
+        }
+        // A workout already on FitPub (a reinstall, or an upload whose answer was lost).
         val already = startMs?.let { (activities.findUploaded(username, it) as? ApiResult.Success)?.data }
         if (already != null) {
             store.markImported(key)
@@ -113,11 +122,23 @@ class UnaWatchSync(
     companion object {
         const val APPS = "/Apps"
         const val ATTRIBUTION = "UNA Watch"
+
+        /**
+         * A workout that started shortly before linking still counts: someone may link the watch
+         * right after a run. Its file is saved after linking, so the file time already lets it in.
+         */
+        const val LINK_GRACE_MS = 6 * 60 * 60 * 1000L
     }
 }
 
 /** A workout file on the watch. */
 data class UnaWatchFile(val path: String, val size: Long, val modifiedEpochMs: Long)
+
+/**
+ * Saved on the watch since the link. A file without a time (0) is read anyway; its FIT start
+ * then decides.
+ */
+internal fun UnaWatchFile.savedSince(linkedAtMs: Long): Boolean = modifiedEpochMs == 0L || modifiedEpochMs >= linkedAtMs
 
 /** Every `.fit` under `/Apps/<app>/Activity/` (and one level of month folders below it). */
 internal suspend fun findUnaWorkouts(fts: UnaFtsClient): List<UnaWatchFile> {

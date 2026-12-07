@@ -426,8 +426,8 @@ private fun WatchesSection(
             Text("Manage watch workouts ($watchPendingCount)")
         }
     }
-    // Garmin Connect import (PLAN "Garmin Connect API"), open to everyone as experimental
-    // since 4.2.0.
+    // Garmin Connect import (PLAN "Garmin Connect API"), open to everyone since 4.2.0, no
+    // longer marked experimental since 2026-12-07 (tested end to end).
     GarminConnectCard(container)
     // UNA Watch over Bluetooth (PLAN "UNA Watch import over Bluetooth"), manual sync only.
     UnaWatchCard(container)

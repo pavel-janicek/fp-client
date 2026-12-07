@@ -504,7 +504,7 @@ Point 2 is done (2026-10-26, not yet tried on a phone; the relay side is in dock
 - Permissions: `BLUETOOTH_CONNECT` (Android 12+, asked when choosing or syncing; no scanning, so no location use) and the legacy `BLUETOOTH` up to API 30. `bluetooth_le` is declared not required.
 
 Decisions taken while building:
-- The first sync imports every workout still on the watch, unlike Garmin's "only after connecting". It is private by default, and the card says so.
+- ~~The first sync imports every workout still on the watch.~~ Changed the same day (maintainer): **only workouts recorded since the watch was chosen**, as for Garmin. `UnaWatchStore` keeps the link time; choosing the same watch again keeps it, another watch or Remove + add starts anew. The file time on the watch filters first; an undated file is read and its FIT start decides (6 h grace, so a run just before linking still counts). Older workouts read this way are remembered, so they are not read again.
 - Pairing is left to Android's settings rather than companion device pairing. That is simpler for a manual sync; revisit with step 4.
 
 Before a release: try on a real watch (or an Adafruit FTS board). Things to check:

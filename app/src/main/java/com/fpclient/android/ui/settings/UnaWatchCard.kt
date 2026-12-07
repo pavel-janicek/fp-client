@@ -79,8 +79,9 @@ internal fun UnaWatchCard(container: AppContainer) {
                 Text(
                     "Pair your UNA Watch in Android's Bluetooth settings first, then choose it here. " +
                         "\"Sync now\" reads the workouts on the watch over Bluetooth and uploads the new ones " +
-                        "to FitPub with your default visibility (Settings → Privacy). The first sync imports " +
-                        "every workout still on the watch. Nothing on the watch is changed or deleted.",
+                        "to FitPub with your default visibility (Settings → Privacy). Only workouts recorded " +
+                        "after you choose the watch are imported — past workouts are not backfilled. " +
+                        "Nothing on the watch is changed or deleted.",
                     style = MaterialTheme.typography.bodySmall,
                 )
                 Button(onClick = { withPermission { choosing = true } }, modifier = Modifier.fillMaxWidth()) {
@@ -160,7 +161,7 @@ internal fun UnaWatchCard(container: AppContainer) {
             text = {
                 Text(
                     "FP Client forgets the watch and which workouts it already imported. Workouts already " +
-                        "on FitPub stay, and if you add the watch again they are not uploaded twice.",
+                        "on FitPub stay. If you add the watch again, only workouts recorded from then on are imported.",
                 )
             },
             confirmButton = {

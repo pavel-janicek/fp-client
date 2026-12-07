@@ -23,8 +23,8 @@ later in **Settings → Account → Instance**), sign in, and:
 - **Analytics** — dashboard, personal records, achievements, and weekly summaries.
 - **Guest mode** — browse the public timeline without an account.
 - **Wear OS companion app** — standalone watch app for recording workouts on-device with GPS, heart rate, and step tracking.
-- **Garmin Connect™ import (experimental)** — activities recorded on a Garmin watch reach
-  FitPub automatically ([below](#recorded-on-a-garmin-import-through-garmin-connect-experimental)).
+- **Garmin Connect™ import** — activities recorded on a Garmin watch reach
+  FitPub automatically ([below](#recorded-on-a-garmin-import-through-garmin-connect)).
 
 Built with Kotlin and Jetpack Compose (Material 3 for phone, Wear Compose for watch).
 
@@ -70,12 +70,12 @@ FP Client includes a standalone Wear OS companion module (`:wear`) that allows a
 
 To install on a watch: download the standalone Wear OS app from Google Play on the watch or deploy directly via `./gradlew :wear:installDebug`.
 
-## Recorded on a Garmin? Import through Garmin Connect™ (experimental)
+## Recorded on a Garmin? Import through Garmin Connect™
 
 From FP Client 4.2.0, activities you record on a Garmin watch can reach FitPub automatically
 through **Garmin Connect™**. You install nothing on the watch: it syncs to Garmin Connect as usual,
 Garmin passes each new activity to FP Client's relay, and your phone uploads it to your FitPub
-instance with your own login. The feature is **experimental**: please report anything odd.
+instance with your own login. Please report anything odd.
 
 **Connecting:**
 

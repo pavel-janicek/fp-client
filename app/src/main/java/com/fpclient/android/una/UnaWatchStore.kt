@@ -7,7 +7,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /** The UNA Watch chosen in Settings → Watches (a device already bonded in Android's Bluetooth settings). */
-data class UnaWatchDevice(val address: String, val name: String)
+data class UnaWatchDevice(
+    val address: String,
+    val name: String,
+    /** When the watch was chosen: only workouts recorded from then on are imported. */
+    val linkedAtEpochMs: Long = 0,
+)
 
 /** What the card shows about the last sync. */
 data class UnaWatchStatus(
@@ -31,6 +36,7 @@ class UnaWatchStore internal constructor(private val prefs: SharedPreferences) {
     private object Keys {
         const val ADDRESS = "address"
         const val NAME = "name"
+        const val LINKED_AT = "linked_at"
         const val IMPORTED = "imported"
         const val LAST_SYNC = "last_sync"
         const val LAST_IMPORTED = "last_imported"
@@ -51,17 +57,29 @@ class UnaWatchStore internal constructor(private val prefs: SharedPreferences) {
 
     private fun readDevice(): UnaWatchDevice? {
         val address = prefs.getString(Keys.ADDRESS, null) ?: return null
-        return UnaWatchDevice(address, prefs.getString(Keys.NAME, null) ?: address)
+        return UnaWatchDevice(address, prefs.getString(Keys.NAME, null) ?: address, prefs.getLong(Keys.LINKED_AT, 0))
     }
 
-    fun choose(device: UnaWatchDevice) {
-        if (device.address != mutableDevice.value?.address) {
+    /**
+     * Links [device]. Choosing the same watch again keeps its link time; another watch starts
+     * from [nowMs], so only workouts recorded from now on are imported.
+     */
+    fun choose(device: UnaWatchDevice, nowMs: Long = System.currentTimeMillis()) {
+        val current = mutableDevice.value
+        val linked = if (device.address == current?.address) {
+            device.copy(linkedAtEpochMs = current.linkedAtEpochMs)
+        } else {
             // Another watch: its files are not the ones remembered.
             prefs.edit().remove(Keys.IMPORTED).remove(Keys.LAST_ERROR).apply()
             mutableStatus.value = mutableStatus.value.copy(lastError = null)
+            device.copy(linkedAtEpochMs = nowMs)
         }
-        prefs.edit().putString(Keys.ADDRESS, device.address).putString(Keys.NAME, device.name).apply()
-        mutableDevice.value = device
+        prefs.edit()
+            .putString(Keys.ADDRESS, linked.address)
+            .putString(Keys.NAME, linked.name)
+            .putLong(Keys.LINKED_AT, linked.linkedAtEpochMs)
+            .apply()
+        mutableDevice.value = linked
     }
 
     fun forget() {

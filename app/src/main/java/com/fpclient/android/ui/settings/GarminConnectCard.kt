@@ -79,7 +79,7 @@ internal fun GarminConnectCard(container: AppContainer) {
                     modifier = Modifier.size(40.dp),
                 )
                 Column {
-                    Text("Garmin Connect™ (experimental)", style = MaterialTheme.typography.titleSmall)
+                    Text("Garmin Connect™", style = MaterialTheme.typography.titleSmall)
                     Text(
                         summary(mailbox != null, status),
                         style = MaterialTheme.typography.bodySmall,
