@@ -34,6 +34,9 @@
          that, the legacy BLUETOOTH permission covers a GATT connection. -->
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <!-- Not required: BLUETOOTH would otherwise imply android.hardware.bluetooth as required,
+         and Play would hide FP Client from devices without Bluetooth. -->
+    <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
 
     <!-- Backup itself stays on — settings, recordings and the DataStore ride along — but the
