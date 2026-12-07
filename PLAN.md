@@ -440,7 +440,7 @@ Point 2 is done (2026-10-26, not yet tried on a phone; the relay side is in dock
 - `InstantDeliveryService` treats a message tagged `fitpub-garmin` as "collect the mailbox now": it enqueues `GarminConnectWorker` and posts nothing.
 - The relay publishes only to its own `RELAY_NTFY_URL`, with the constant body "garmin" at minimum priority, and never logs the topic. Without `RELAY_NTFY_URL` it answers 503 and the phone stays on the 15-minute check.
 
-### UNA Watch import over Bluetooth — ⬜ idea, researched 2026-12-07 (not scheduled)
+### UNA Watch import over Bluetooth — 🟡 steps 1–3 (manual sync) built 2026-12-07, not tried on a watch
 
 **Question (maintainer, 2026-12-07).** Could FP Client import workouts from UNA Watch (<https://unawatch.com/>), ideally by extending the Garmin relay in dockerized-server?
 
@@ -484,6 +484,33 @@ Point 2 is done (2026-10-26, not yet tried on a phone; the relay side is in dock
 - **UNA help centre:** unawatch.zendesk.com refused automated access. Check by hand whether UNA's app can export or share a FIT. If it can, sharing into FP Client needs no code.
 
 **Effort estimate:** step 1 to 3 (manual sync) is roughly a few days plus on-watch debugging. Step 4 is about as much again. The BLE layer would be new code: the app has no Bluetooth code today. Start with steps 1 to 3 and add step 4 once it works on a real watch.
+
+**Steps 1–3 built (2026-12-07, maintainer's request; not yet tried on a watch, we have none).** Package `com.fpclient.android.una`:
+- `UnaFts` (wire format) and `UnaReadAssembler` (joins READ_DATA by offset; paces from the first missing byte).
+- `UnaFtsClient`: LISTDIR, READ and DIGEST over a `UnaFtsTransport`. Version 5 reads 4096-byte windows and re-asks after 1.5 s of silence; version 4 reads packet by packet. Tested in `UnaFtsClientTest` against a fake watch, including a dropped notification.
+- `UnaBleLink`: GATT to the bonded watch, MTU 247, notifications on Raw Transfer, one GATT operation at a time.
+- `UnaWatchSync`:
+  - walks `/Apps/<app>/Activity/` (and its month folders) for every app, oldest first;
+  - skips files already imported (remembered by path and size in `UnaWatchStore`);
+  - checks the size and, on version 5, the CRC-32;
+  - runs FitPub's start-time duplicate check (start from the FIT session or file id);
+  - uploads with the default visibility and the description "UNA Watch".
+  - A 401 or a network error stops the sync; a permanent rejection is remembered and not retried.
+- `UnaWatchWorker`: one-time work started by "Sync now" (needs a network connection). No periodic run.
+- `UnaWatchCard` in Settings → Watches, "UNA Watch (experimental)":
+  - choose from the devices already bonded in Android's Bluetooth settings (UNA first), with a shortcut to them;
+  - "Sync now", progress and the last result;
+  - "Remove".
+- Permissions: `BLUETOOTH_CONNECT` (Android 12+, asked when choosing or syncing; no scanning, so no location use) and the legacy `BLUETOOTH` up to API 30. `bluetooth_le` is declared not required.
+
+Decisions taken while building:
+- The first sync imports every workout still on the watch, unlike Garmin's "only after connecting". It is private by default, and the card says so.
+- Pairing is left to Android's settings rather than companion device pairing. That is simpler for a manual sync; revisit with step 4.
+
+Before a release: try on a real watch (or an Adafruit FTS board). Things to check:
+- that `/Apps/<app>/Activity/` is where the stock apps save;
+- that the watch accepts FP Client next to UNA's own app;
+- how long a typical FIT takes.
 
 ### Privacy zones in the activity detail (4.1.0) — ✅ done (not yet tried on a phone)
 

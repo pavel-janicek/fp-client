@@ -429,6 +429,8 @@ private fun WatchesSection(
     // Garmin Connect import (PLAN "Garmin Connect API"), open to everyone as experimental
     // since 4.2.0.
     GarminConnectCard(container)
+    // UNA Watch over Bluetooth (PLAN "UNA Watch import over Bluetooth"), manual sync only.
+    UnaWatchCard(container)
     HandshakeDiagnosticsCard(container, appViewModel)
 }
 
