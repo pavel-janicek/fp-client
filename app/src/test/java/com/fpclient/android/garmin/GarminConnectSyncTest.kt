@@ -73,4 +73,13 @@ class GarminConnectSyncTest {
         assertEquals(clear, GarminConnectSync.wakeAction(null, null, relayWake = true))
         assertEquals(none, GarminConnectSync.wakeAction(null, null, relayWake = false))
     }
+
+    @Test
+    fun `the relay's linkedAt is read in Go's RFC 3339 format, with or without fractions and offset`() {
+        assertEquals(1_792_656_000_000L, GarminConnectSync.parseLinkedAt("2026-10-22T08:00:00Z"))
+        assertEquals(1_792_656_000_123L, GarminConnectSync.parseLinkedAt("2026-10-22T08:00:00.123456789Z"))
+        assertEquals(1_792_656_000_000L, GarminConnectSync.parseLinkedAt("2026-10-22T10:00:00+02:00"))
+        assertNull(GarminConnectSync.parseLinkedAt(null))
+        assertNull(GarminConnectSync.parseLinkedAt("yesterday"))
+    }
 }

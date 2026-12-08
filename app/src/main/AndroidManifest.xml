@@ -28,6 +28,17 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
+    <!-- UNA Watch import (PLAN "UNA Watch import over Bluetooth"): "Sync now" connects to a
+         watch already bonded in Android's Bluetooth settings and reads its workout files.
+         Android 12+ needs only BLUETOOTH_CONNECT (no scanning, so no location use); before
+         that, the legacy BLUETOOTH permission covers a GATT connection. -->
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <!-- Not required: BLUETOOTH would otherwise imply android.hardware.bluetooth as required,
+         and Play would hide FP Client from devices without Bluetooth. -->
+    <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
+
     <!-- Backup itself stays on — settings, recordings and the DataStore ride along — but the
          EncryptedSharedPreferences keysets must never be restored: see res/xml/backup_rules.xml
          (Android 11 and lower) and res/xml/data_extraction_rules.xml (Android 12+). -->

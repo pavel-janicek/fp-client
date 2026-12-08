@@ -34,6 +34,8 @@ data class MailboxStatusDto(
     val linked: Boolean = false,
     val activityExport: Boolean = false,
     val permissions: List<String> = emptyList(),
+    /** RFC 3339 time of the Garmin link; activities recorded before it are not delivered. */
+    val linkedAt: String? = null,
     val linkLost: String? = null,
     val files: Int = 0,
     /** The relay holds an ntfy topic and wakes this phone when a file is queued (PLAN 4.2.0). */

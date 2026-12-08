@@ -82,6 +82,7 @@ class GarminConnectSync(
                     activityExport = result.data.activityExport,
                     linkLost = result.data.linkLost,
                     waitingFiles = result.data.files,
+                    linkedAtEpochMs = parseLinkedAt(result.data.linkedAt) ?: 0,
                 )
             }
             // Expired on the relay (30 days without this phone checking in): start clean.
@@ -237,6 +238,11 @@ class GarminConnectSync(
             desired != null && (desired != sent || !relayWake) -> WakeAction.SET
             desired == null && (sent != null || relayWake) -> WakeAction.CLEAR
             else -> WakeAction.NONE
+        }
+
+        /** The relay's RFC 3339 `linkedAt` (Go's time format, with an offset) as epoch ms. */
+        internal fun parseLinkedAt(value: String?): Long? = value?.let {
+            runCatching { java.time.OffsetDateTime.parse(it).toInstant().toEpochMilli() }.getOrNull()
         }
 
         private fun extension(fileType: String): String = when (fileType.uppercase()) {

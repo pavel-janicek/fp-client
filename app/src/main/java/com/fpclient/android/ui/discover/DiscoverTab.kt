@@ -70,8 +70,10 @@ fun DiscoverTabContent(
                         user = user,
                         serverUrl = serverUrl,
                         onClick = { user.fullHandle.let(onOpenProfile) },
-                        onFollowToggle = { vm.follow(user.fullHandle) },
-                        followBusy = ui.busyUsers.contains(user.username),
+                        followStatus = ui.followStatuses[user.fullHandle],
+                        showFollow = user.fullHandle != ui.ownHandle,
+                        onFollow = { vm.follow(user) },
+                        followBusy = ui.busyUsers.contains(user.fullHandle),
                     )
                 }
             }
@@ -84,7 +86,9 @@ private fun UserRow(
     user: UserDto,
     serverUrl: String,
     onClick: () -> Unit,
-    onFollowToggle: (() -> Unit)? = null,
+    followStatus: String?,
+    showFollow: Boolean,
+    onFollow: () -> Unit,
     followBusy: Boolean = false,
 ) {
     Surface(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
@@ -105,13 +109,19 @@ private fun UserRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            if (onFollowToggle != null) {
+            // No button on the viewer's own row, nor while the status is still being asked
+            // for (so it never flashes "Request to follow" at someone already followed).
+            // Unfollowing and cancelling a request stay on the profile, out of reach of a
+            // stray tap in a list.
+            if (showFollow && (followBusy || followStatus != null)) {
                 Spacer(Modifier.padding(start = 8.dp))
                 if (followBusy) {
                     CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
                 } else {
-                    OutlinedButton(onClick = onFollowToggle) {
-                        Text("Request to follow")
+                    when (followButton(followStatus)) {
+                        FollowButton.REQUEST -> OutlinedButton(onClick = onFollow) { Text("Request to follow") }
+                        FollowButton.SENT -> OutlinedButton(onClick = {}, enabled = false) { Text("Request sent") }
+                        FollowButton.FOLLOWING -> OutlinedButton(onClick = {}, enabled = false) { Text("Following") }
                     }
                 }
             }

@@ -28,6 +28,9 @@ import com.fpclient.android.wear.WearUploadDefaultsSync
 import com.fpclient.android.garmin.GarminConnectClient
 import com.fpclient.android.garmin.GarminConnectStore
 import com.fpclient.android.garmin.GarminConnectSync
+import com.fpclient.android.una.UnaWatchStore
+import com.fpclient.android.una.UnaWatchSync
+import com.fpclient.android.una.UnaWatchWorker
 import com.fpclient.android.wear.PhoneWearAuthRelay
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -147,6 +150,16 @@ class AppContainer(context: Context) {
             garminConnectStore, GarminConnectClient(), activityRepository, sessionStore, defaultVisibilityStore, context.cacheDir,
             pushSubscriptionStore.subscription,
         )
+    }
+
+    /** The UNA Watch chosen in Settings → Watches and the workouts imported from it. */
+    val unaWatchStore: UnaWatchStore by lazy { UnaWatchStore(context) }
+
+    /** "Sync now" for a UNA Watch over Bluetooth (PLAN "UNA Watch import over Bluetooth"). */
+    val unaWatchSync: UnaWatchSync by lazy {
+        UnaWatchSync(unaWatchStore, activityRepository, sessionStore, defaultVisibilityStore, context.cacheDir) { address ->
+            UnaWatchWorker.openLink(context, address)
+        }
     }
 
     /**

@@ -4,7 +4,7 @@ FP Client imports activities recorded on any Garmin watch through **Garmin Conne
 never install anything on the watch. The watch syncs to Garmin Connect as usual, Garmin passes
 each new activity to FP Client's relay, and the phone uploads it to the user's FitPub instance.
 
-> Status: experimental. Since 4.2.0 the Settings card is shown to everyone (in 4.1.0 only to
+> Status: working, tested end to end; no longer marked experimental since 2026-12-07. Since 4.2.0 the Settings card is shown to everyone (in 4.1.0 only to
 > testers, after seven taps on the version in **Settings → About**). User guide: the Garmin
 > section of the [README](../README.md). The plan entry is "Garmin Connect API" in
 > [PLAN.md](../PLAN.md).

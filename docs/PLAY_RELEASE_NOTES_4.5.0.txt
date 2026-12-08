@@ -1,0 +1,6 @@
+<en-US>
+4.5.0 (release 4.5.0):
+- UNA Watch (experimental): import workouts from a UNA watch over Bluetooth. Pair it in Android's Bluetooth settings, choose it in Settings → Watches and tap "Sync now". Only workouts recorded after you choose the watch are imported.
+- Garmin Connect import is no longer experimental.
+- Discover shows whether you already follow someone or have sent a request, instead of "Request to follow" on every athlete.
+</en-US>
