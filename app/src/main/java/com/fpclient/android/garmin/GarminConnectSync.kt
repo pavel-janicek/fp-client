@@ -8,6 +8,7 @@ import com.fpclient.android.data.session.SessionStore
 import com.fpclient.android.data.settings.DefaultVisibilityStore
 import com.fpclient.android.notifications.PushSubscription
 import com.fpclient.android.notifications.WebPushCrypto
+import com.fpclient.android.suunto.SuuntoSports
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
@@ -172,7 +173,10 @@ class GarminConnectSync(
             when (result) {
                 is ApiResult.Success -> {
                     val activity = result.data
-                    val sport = if (brand == RelayBrand.SUUNTO) null else fitPubActivityType(meta.activityType)
+                    val sport = when (brand) {
+                        RelayBrand.GARMIN -> fitPubActivityType(meta.activityType)
+                        RelayBrand.SUUNTO -> SuuntoSports.fitPubActivityType(meta.suuntoActivityId)
+                    }
                     if (sport != null && !activity.activityType.equals(sport, ignoreCase = true)) {
                         activities.update(
                             activity.id,
