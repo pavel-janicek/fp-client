@@ -117,7 +117,7 @@ class GarminConnectSync(
             is ApiResult.Error -> return if (status.statusCode == 404) Outcome.DONE else Outcome.RETRY
             is ApiResult.Success -> {
                 if (!status.data.linked) return Outcome.DONE
-                if (brand.wake) syncWake(mailbox, status.data.wake)
+                syncWake(mailbox, status.data.wake)
             }
         }
         val files = when (val listed = client.files(mailbox)) {
@@ -232,7 +232,7 @@ class GarminConnectSync(
 
     companion object {
         /** The ntfy tag the relay's wake-up carries; InstantDeliveryService starts a sync on it. */
-        const val WAKE_TAG = "fitpub-garmin"
+        val WAKE_TAG = RelayBrand.GARMIN.wakeTag
 
         /**
          * What the relay needs to hear about the wake-up: [desired] is instant delivery's topic

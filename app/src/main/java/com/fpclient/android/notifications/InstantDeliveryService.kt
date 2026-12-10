@@ -2,6 +2,8 @@ package com.fpclient.android.notifications
 
 import com.fpclient.android.garmin.GarminConnectSync
 import com.fpclient.android.garmin.GarminConnectWorker
+import com.fpclient.android.garmin.RelayBrand
+import com.fpclient.android.suunto.SuuntoWorker
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -321,6 +323,12 @@ class InstantDeliveryService : LifecycleService() {
             // The Garmin relay queued an activity (PLAN 4.2.0): no payload, nothing to post;
             // collect the mailbox now instead of on the next 15-minute check.
             GarminConnectWorker.enqueue(this)
+            container.pushSubscriptionStore.setLastNtfyMessageId(deduper.lastId)
+            return
+        }
+        if (RelayBrand.SUUNTO.wakeTag in message.tags) {
+            // The same for a Suunto workout (4.6.0).
+            SuuntoWorker.enqueue(this)
             container.pushSubscriptionStore.setLastNtfyMessageId(deduper.lastId)
             return
         }

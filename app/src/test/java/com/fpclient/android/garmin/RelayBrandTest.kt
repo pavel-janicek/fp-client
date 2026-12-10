@@ -24,9 +24,10 @@ class RelayBrandTest {
     }
 
     @Test
-    fun onlyGarminUsesTheWakeUp() {
-        assertTrue(RelayBrand.GARMIN.wake)
-        assertFalse(RelayBrand.SUUNTO.wake)
+    fun wakeTags_matchTheRelay() {
+        assertEquals("fitpub-garmin", RelayBrand.GARMIN.wakeTag)
+        assertEquals("fitpub-suunto", RelayBrand.SUUNTO.wakeTag)
+        assertEquals(GarminConnectSync.WAKE_TAG, RelayBrand.GARMIN.wakeTag)
     }
 
     @Test

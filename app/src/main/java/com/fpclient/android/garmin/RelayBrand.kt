@@ -9,13 +9,15 @@ enum class RelayBrand(
     /** First path segment on the relay: `/garmin/mailbox`, `/suunto/mailbox`. */
     val path: String,
     val displayName: String,
+    /**
+     * The ntfy tag of the relay's wake-up for this brand's mailbox: InstantDeliveryService
+     * collects that mailbox at once when a message carries it (Garmin 4.2.0, Suunto 4.6.0).
+     */
+    val wakeTag: String,
 ) {
-    GARMIN("garmin", "Garmin"),
-    SUUNTO("suunto", "Suunto"),
+    GARMIN("garmin", "Garmin", "fitpub-garmin"),
+    SUUNTO("suunto", "Suunto", "fitpub-suunto"),
     ;
-
-    /** The relay can wake the phone through ntfy for this brand (Garmin only so far). */
-    val wake: Boolean get() = this == GARMIN
 
     /**
      * The attribution every imported activity carries as its description: "<Brand> <model>", or
