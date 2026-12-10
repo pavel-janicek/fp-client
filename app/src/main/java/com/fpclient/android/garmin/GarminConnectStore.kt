@@ -144,6 +144,9 @@ class GarminConnectStore internal constructor(private val prefs: SharedPreferenc
     companion object {
         const val DEFAULT_RELAY = "https://connect.paveljanicek.cz"
 
+        /** The Suunto mailbox (FP Client 4.6.0): same shape, its own encrypted preferences. */
+        fun suunto(context: Context) = GarminConnectStore(openEncryptedPrefs(context, "fitpub_suunto"))
+
         /**
          * Removes what the FP Wear (Connect IQ) link of 4.0 test builds stored: its background
          * work, preferences and workout inbox. Cheap and idempotent, so it runs on every start.

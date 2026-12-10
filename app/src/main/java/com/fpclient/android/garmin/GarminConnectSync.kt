@@ -31,6 +31,8 @@ class GarminConnectSync(
     private val cacheDir: File,
     /** Instant delivery's ntfy topic, handed to the relay for the wake-up (PLAN 4.2.0). */
     private val pushSubscription: StateFlow<PushSubscription?>,
+    /** Garmin, or Suunto since 4.6.0: same relay and mailbox model, other labels. */
+    private val brand: RelayBrand = RelayBrand.GARMIN,
 ) {
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -107,14 +109,14 @@ class GarminConnectSync(
         val mailbox = store.mailbox.value ?: return Outcome.DONE
         val session = sessionStore.currentSession()
         if (!session.isLoggedIn) {
-            store.updateStatus { it.copy(lastError = "Sign in to import Garmin activities") }
+            store.updateStatus { it.copy(lastError = "Sign in to import ${brand.displayName} activities") }
             return Outcome.DONE
         }
         when (val status = refreshStatus()) {
             is ApiResult.Error -> return if (status.statusCode == 404) Outcome.DONE else Outcome.RETRY
             is ApiResult.Success -> {
                 if (!status.data.linked) return Outcome.DONE
-                syncWake(mailbox, status.data.wake)
+                if (brand.wake) syncWake(mailbox, status.data.wake)
             }
         }
         val files = when (val listed = client.files(mailbox)) {
@@ -158,25 +160,25 @@ class GarminConnectSync(
                 remaining--
                 continue
             }
-            val file = File(cacheDir, "garmin-connect-${meta.summaryId.replace(Regex("[^A-Za-z0-9-]"), "_")}.${extension(meta.fileType)}")
+            val file = File(cacheDir, "${brand.path}-connect-${meta.summaryId.replace(Regex("[^A-Za-z0-9-]"), "_")}.${extension(meta.fileType)}")
             withContext(Dispatchers.IO) { file.writeBytes(data) }
             val visibility = defaultVisibility.visibility.value
             val title = meta.activityName?.trim()?.ifBlank { null }
             val result = try {
-                activities.uploadFile(file = file, title = title, description = attribution(meta.deviceName), visibility = visibility)
+                activities.uploadFile(file = file, title = title, description = brand.attribution(meta.deviceName), visibility = visibility)
             } finally {
                 withContext(Dispatchers.IO) { file.delete() }
             }
             when (result) {
                 is ApiResult.Success -> {
                     val activity = result.data
-                    val sport = fitPubActivityType(meta.activityType)
+                    val sport = if (brand == RelayBrand.SUUNTO) null else fitPubActivityType(meta.activityType)
                     if (sport != null && !activity.activityType.equals(sport, ignoreCase = true)) {
                         activities.update(
                             activity.id,
                             ActivityUpdateRequest(
                                 title = activity.title ?: title ?: "Workout",
-                                description = activity.description ?: attribution(meta.deviceName),
+                                description = activity.description ?: brand.attribution(meta.deviceName),
                                 visibility = activity.visibility ?: visibility,
                                 activityType = sport,
                             ),
@@ -184,7 +186,7 @@ class GarminConnectSync(
                     }
                     client.ack(mailbox, relayFile.id)
                     remaining--
-                    onImported(listOfNotNull(title ?: "Workout", attribution(meta.deviceName)).joinToString(" · "), activity.id)
+                    onImported(listOfNotNull(title ?: "Workout", brand.attribution(meta.deviceName)).joinToString(" · "), activity.id)
                 }
                 is ApiResult.Error -> {
                     val code = result.statusCode
@@ -256,14 +258,7 @@ class GarminConnectSync(
          * "Garmin [device model]", or "Garmin" when the model is unknown. It is the activity
          * description, so it travels with the activity wherever FitPub shows or federates it.
          */
-        fun attribution(deviceName: String?): String {
-            val model = deviceName?.trim().orEmpty()
-            return when {
-                model.isEmpty() || model.equals("unknown", ignoreCase = true) -> "Garmin"
-                model.startsWith("Garmin", ignoreCase = true) -> model
-                else -> "Garmin $model"
-            }
-        }
+        fun attribution(deviceName: String?): String = RelayBrand.GARMIN.attribution(deviceName)
 
         /** Garmin's activity type (Activity API, Appendix A) as a FitPub type, or null to leave the server's guess. */
         fun fitPubActivityType(garminType: String?): String? {

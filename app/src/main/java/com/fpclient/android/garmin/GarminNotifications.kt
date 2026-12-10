@@ -23,16 +23,18 @@ internal object GarminNotifications {
     private const val CHANNEL_ID = "fitpub_garmin"
     private const val NOTIFICATION_ID = 5301
 
-    fun postImported(context: Context, text: String, activityId: String) {
+    fun postImported(context: Context, text: String, activityId: String, brand: RelayBrand = RelayBrand.GARMIN) {
         if (!PushNotifications.canPost(context)) return
+        // Garmin keeps its original channel id; Suunto gets one of its own.
+        val channel = if (brand == RelayBrand.GARMIN) CHANNEL_ID else "fitpub_${brand.path}"
         context.getSystemService(NotificationManager::class.java)?.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, "Garmin", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "Activities imported from Garmin Connect"
+            NotificationChannel(channel, brand.displayName, NotificationManager.IMPORTANCE_LOW).apply {
+                description = if (brand == RelayBrand.GARMIN) "Activities imported from Garmin Connect" else "Workouts imported from ${brand.displayName}"
             },
         )
-        val builder = NotificationCompat.Builder(context, CHANNEL_ID)
+        val builder = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("Garmin activity imported to FitPub")
+            .setContentTitle("${brand.displayName} activity imported to FitPub")
             .setContentText(text)
             .setAutoCancel(true)
         if (activityId.isNotBlank()) builder.setContentIntent(openActivityIntent(context, activityId))

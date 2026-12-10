@@ -48,6 +48,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import com.fpclient.android.garmin.GarminConnectReturnActivity
 import com.fpclient.android.garmin.GarminConnectWorker
+import com.fpclient.android.suunto.SuuntoReturnActivity
+import com.fpclient.android.suunto.SuuntoWorker
 
 class MainActivity : ComponentActivity() {
 
@@ -75,7 +77,10 @@ class MainActivity : ComponentActivity() {
         // stack a duplicate detail screen (same reasoning as the shared-file guard above).
         requestedPath.value =
             if (savedInstanceState == null) intent.getStringExtra(PushNotifications.EXTRA_OPEN_PATH) else null
-        if (savedInstanceState == null) handleGarminConnectReturn(intent)
+        if (savedInstanceState == null) {
+            handleGarminConnectReturn(intent)
+            handleSuuntoReturn(intent)
+        }
         // Workouts whose share attempt failed (or that were recorded without a reachable
         // server, Iteration 8d) are retried silently on the next launch, once per process
         // and only for a signed-in session — the Record screen keeps the queue visible and
@@ -137,6 +142,7 @@ class MainActivity : ComponentActivity() {
         requestedTab.value = intent.getStringExtra(PushNotifications.EXTRA_OPEN_TAB)
         requestedPath.value = intent.getStringExtra(PushNotifications.EXTRA_OPEN_PATH)
         handleGarminConnectReturn(intent)
+        handleSuuntoReturn(intent)
     }
 
     /**
@@ -154,6 +160,22 @@ class MainActivity : ComponentActivity() {
             if (result == GarminConnectReturnActivity.RESULT_LINKED) {
                 GarminConnectWorker.schedulePeriodic(this@MainActivity)
                 GarminConnectWorker.enqueue(this@MainActivity)
+            }
+        }
+    }
+
+    /** Back from Suunto's sign-in ([SuuntoReturnActivity]), like [handleGarminConnectReturn]. */
+    private fun handleSuuntoReturn(intent: Intent?) {
+        val result = intent?.getStringExtra(SuuntoReturnActivity.EXTRA_RESULT) ?: return
+        intent.removeExtra(SuuntoReturnActivity.EXTRA_RESULT)
+        Toast.makeText(this, SuuntoReturnActivity.message(result), Toast.LENGTH_LONG).show()
+        requestedPath.value = GARMIN_SETTINGS_PATH
+        val container = FitPubApplication.container(this)
+        lifecycleScope.launch {
+            container.suuntoSync.refreshStatus()
+            if (result == SuuntoReturnActivity.RESULT_LINKED) {
+                SuuntoWorker.schedulePeriodic(this@MainActivity)
+                SuuntoWorker.enqueue(this@MainActivity)
             }
         }
     }

@@ -207,7 +207,8 @@ private fun SettingsOverview(
     val unitSystem by appViewModel.unitSystem.collectAsState()
     val watchPending by container.wearWorkoutInboxStore.pendingCount.collectAsState()
     val garminWaiting = container.garminConnectStore.status.collectAsState().value.waitingFiles
-    val waiting = watchPending + garminWaiting
+    val suuntoWaiting = container.suuntoStore.status.collectAsState().value.waitingFiles
+    val waiting = watchPending + garminWaiting + suuntoWaiting
     val host = sessionState.serverUrl.removePrefix("https://").removePrefix("http://").trimEnd('/')
 
     SettingsRow(
@@ -223,7 +224,7 @@ private fun SettingsOverview(
     }
     SettingsRow(
         Icons.Outlined.Watch, "Watches",
-        if (waiting > 0) "$waiting workout(s) waiting to sync" else "Wear OS and Garmin workouts",
+        if (waiting > 0) "$waiting workout(s) waiting to sync" else "Wear OS, Garmin and Suunto workouts",
     ) { onOpen(SettingsSection.WATCHES) }
     val defaultVisibility by container.defaultVisibilityStore.visibility.collectAsState()
     SettingsRow(Icons.Outlined.Lock, "Privacy", "New activities: ${visibilityLabel(defaultVisibility)} · privacy zones") {
@@ -429,6 +430,8 @@ private fun WatchesSection(
     // Garmin Connect import (PLAN "Garmin Connect API"), open to everyone since 4.2.0, no
     // longer marked experimental since 2026-12-07 (tested end to end).
     GarminConnectCard(container)
+    // Suunto through the same relay (FP Client 4.6.0), experimental until the Production API.
+    SuuntoCard(container)
     // UNA Watch over Bluetooth (PLAN "UNA Watch import over Bluetooth"), manual sync only.
     UnaWatchCard(container)
     HandshakeDiagnosticsCard(container, appViewModel)

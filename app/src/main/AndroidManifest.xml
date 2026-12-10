@@ -93,6 +93,21 @@
             </intent-filter>
         </activity>
 
+        <!-- Suunto (FP Client 4.6.0): the relay's page returns here after Suunto's sign-in. -->
+        <activity
+            android:name=".suunto.SuuntoReturnActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="fpclient" android:host="suunto-connect" />
+            </intent-filter>
+        </activity>
+
         <activity
             android:name=".MainActivity"
             android:exported="true"

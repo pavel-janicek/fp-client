@@ -62,6 +62,10 @@ data class GarminFileMeta(
     val activityName: String? = null,
     val deviceName: String? = null,
     val startTimeInSeconds: Long? = null,
+    /** "suunto" for Suunto workouts, absent for Garmin. */
+    val source: String? = null,
+    /** Suunto's sport number (Suunto workouts only). */
+    val suuntoActivityId: Int? = null,
 )
 
 /**
@@ -70,7 +74,7 @@ data class GarminFileMeta(
  * interceptors: the relay is another origin and must never see FitPub session material. Every
  * mailbox call carries only `Authorization: Bearer <manageToken>`.
  */
-class GarminConnectClient {
+class GarminConnectClient(private val brand: RelayBrand = RelayBrand.GARMIN) {
 
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -81,8 +85,8 @@ class GarminConnectClient {
         .build()
 
     suspend fun createMailbox(relayBase: String, publicKey: String, authSecret: String): ApiResult<CreatedMailboxDto> {
-        val url = relayBase.toHttpUrlOrNull()?.newBuilder()?.addPathSegments("garmin/mailbox")?.build()
-            ?: return ApiResult.Error("The Garmin relay URL is not valid.")
+        val url = relayBase.toHttpUrlOrNull()?.newBuilder()?.addPathSegments("${brand.path}/mailbox")?.build()
+            ?: return ApiResult.Error("The ${brand.displayName} relay URL is not valid.")
         val body = json.encodeToString(CreateMailboxRequest(publicKey, authSecret))
             .toRequestBody("application/json; charset=utf-8".toMediaType())
         return execute(request(url, null).post(body).build()) { response, text ->
@@ -154,7 +158,7 @@ class GarminConnectClient {
 
     private fun mailboxUrl(mailbox: GarminConnectMailbox, vararg more: String): HttpUrl {
         val builder = mailbox.relayBase.toHttpUrlOrNull()!!.newBuilder()
-            .addPathSegments("garmin/mailbox")
+            .addPathSegments("${brand.path}/mailbox")
             .addPathSegment(mailbox.id)
         more.forEach { builder.addPathSegment(it) }
         return builder.build()
@@ -168,10 +172,10 @@ class GarminConnectClient {
 
     private inline fun <reified T> decode(text: String): ApiResult<T> =
         runCatching { ApiResult.Success(json.decodeFromString<T>(text)) }
-            .getOrElse { ApiResult.Error("The Garmin relay sent an unreadable response.") }
+            .getOrElse { ApiResult.Error("The ${brand.displayName} relay sent an unreadable response.") }
 
     private fun failure(response: Response, text: String): ApiResult.Error = ApiResult.Error(
-        ErrorMessages.extract(text, "The Garmin relay answered HTTP ${response.code}."),
+        ErrorMessages.extract(text, "The ${brand.displayName} relay answered HTTP ${response.code}."),
         response.code,
     )
 
