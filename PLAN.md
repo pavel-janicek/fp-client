@@ -161,11 +161,13 @@ Progress ledger (kept up to date per iteration):
 - **One summary card**, not a story of several.
 - **Rendered to PNG and shared only** through the Android share sheet (`FileProvider`, portrait 9:16 like Strava's card). No separate "Save image" button: saving goes through share targets (Files, Photos, Drive…), which most phones offer but Android does not guarantee.
 - **Privacy:** only aggregated numbers, no map or places.
-
-**Still open:**
-1. Which metric per sport: distance for most, time for swimming/strength/other (as Strava does)?
-2. When to offer it: from December (and January for the past year) as a banner on the Me tab / Analytics, plus a permanent entry in Analytics?
-3. Remote instances: per-sport totals come from the user's own instance; no federation needed (note, not a question).
+- **Metric per sport:** distance for most sports; **hours** for swimming and strength training (gym).
+- **Where and when:** an entry in **Analytics**, available all year (no seasonal banner).
+- **Period, chosen by the user:**
+  - **Last 12 months**: a rolling window, e.g. March 2026 – March 2027;
+  - **Year to date**: from 1 January of the current year until today.
+  The card's heading names the period. `yearlySummaries` covers only calendar years, so both periods come from the in-app sum of the user's own activities (per-sport totals need that anyway).
+- Per-sport totals come from the user's own instance; no federation needed.
 
 ### F-Droid publishing ⬜ (process, outside this repo)
 > "Submit FP Client to F-Droid. In-repo prerequisites are DONE (AGPL-3.0 LICENSE,
