@@ -47,8 +47,8 @@ private const val SUUNTO_URL = "https://www.suunto.com"
  *
  * Suunto API agreement, as this card applies it:
  *  - 5(k): explicit consent before linking (the checkbox);
- *  - 5(h),(i): "Compatible with Suunto" with a link to suunto.com (the official logo comes with
- *    the go-live assets);
+ *  - 5(h),(i): a link to suunto.com; "Compatible with Suunto" and the official logo come with
+ *    the go-live assets, until then the card is for testers only and says so;
  *  - 8.3: no wording that implies partnership or endorsement;
  *  - 7.1(k): the Suunto username never reaches the phone, FitPub or a description.
  */
@@ -81,7 +81,12 @@ internal fun SuuntoCard(container: AppContainer) {
                 )
             }
             Text(
-                "Compatible with Suunto · suunto.com",
+                "For testers only. Suunto support is so experimental for now that FP Client " +
+                    "can't even call itself \"compatible with Suunto\" yet.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+            Text(
+                "suunto.com",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.clickable { uriHandler.openUri(SUUNTO_URL) },

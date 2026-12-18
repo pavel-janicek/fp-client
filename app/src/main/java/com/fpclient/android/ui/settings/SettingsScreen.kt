@@ -430,8 +430,13 @@ private fun WatchesSection(
     // Garmin Connect import (PLAN "Garmin Connect API"), open to everyone since 4.2.0, no
     // longer marked experimental since 2026-12-07 (tested end to end).
     GarminConnectCard(container)
-    // Suunto through the same relay (FP Client 4.6.0), experimental until the Production API.
-    SuuntoCard(container)
+    // Suunto through the same relay (FP Client 4.6.0): for testers only (seven taps on the
+    // version in About) until the Production API; a phone that already has a mailbox keeps it.
+    val suuntoTester by container.suuntoStore.tester.collectAsState()
+    val suuntoMailbox by container.suuntoStore.mailbox.collectAsState()
+    if (suuntoTester || suuntoMailbox != null) {
+        SuuntoCard(container)
+    }
     // UNA Watch over Bluetooth (PLAN "UNA Watch import over Bluetooth"), manual sync only.
     UnaWatchCard(container)
     HandshakeDiagnosticsCard(container, appViewModel)
