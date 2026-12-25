@@ -28,6 +28,7 @@ import com.fpclient.android.wear.WearUploadDefaultsSync
 import com.fpclient.android.garmin.GarminConnectClient
 import com.fpclient.android.garmin.GarminConnectStore
 import com.fpclient.android.garmin.GarminConnectSync
+import com.fpclient.android.garmin.RelayBrand
 import com.fpclient.android.una.UnaWatchStore
 import com.fpclient.android.una.UnaWatchSync
 import com.fpclient.android.una.UnaWatchWorker
@@ -149,6 +150,17 @@ class AppContainer(context: Context) {
         GarminConnectSync(
             garminConnectStore, GarminConnectClient(), activityRepository, sessionStore, defaultVisibilityStore, context.cacheDir,
             pushSubscriptionStore.subscription,
+        )
+    }
+
+    /** This phone's mailbox for Suunto on the same relay (FP Client 4.6.0). */
+    val suuntoStore: GarminConnectStore by lazy { GarminConnectStore.suunto(context) }
+
+    /** Linking, status and imports of Suunto workouts through the relay (FP Client 4.6.0). */
+    val suuntoSync: GarminConnectSync by lazy {
+        GarminConnectSync(
+            suuntoStore, GarminConnectClient(RelayBrand.SUUNTO), activityRepository, sessionStore, defaultVisibilityStore,
+            context.cacheDir, pushSubscriptionStore.subscription, RelayBrand.SUUNTO,
         )
     }
 

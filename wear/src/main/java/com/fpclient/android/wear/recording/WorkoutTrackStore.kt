@@ -29,6 +29,13 @@ class WorkoutTrackStore(private val directory: File) {
         return file.useLines { lines -> lines.mapNotNull(::decodeEvent).toList() }
     }
 
+    /** Deletes the track of a workout that is not kept. */
+    @Synchronized
+    fun delete(sessionId: Long) {
+        if (openSessionId == sessionId) close()
+        fileFor(sessionId).delete()
+    }
+
     @Synchronized
     fun close() {
         runCatching { writer?.flush() }

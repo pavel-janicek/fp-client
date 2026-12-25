@@ -1,0 +1,6 @@
+<en-US>
+4.6.0 (release 4.6.0):
+- Suunto (experimental, testers): import workouts from the Suunto app through FP Client's relay. The card is hidden for now; testers turn it on with seven taps on the version in Settings → About.
+- Server setup: the custom server tile reads "Custom" instead of the Czech "Vlastní".
+- Watch: Settings shows what happened to pending workouts, "Sync pending now" always retries, and workouts under 10 seconds are not saved.
+</en-US>

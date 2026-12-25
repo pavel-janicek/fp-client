@@ -2,6 +2,7 @@ package com.fpclient.android.wear.recording
 
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -133,6 +134,16 @@ data class WorkoutRecordingSnapshot(
     val status: WorkoutStatus get() = session?.status ?: WorkoutStatus.IDLE
 }
 
+/** A workout stopped sooner than this is an accidental tap: it is dropped, not uploaded. */
+const val MIN_WORKOUT_MS = 10_000L
+
+/**
+ * True when a workout stopped now is too short to keep. Takes the longer of the wall-clock and
+ * monotonic durations, so a time sync that steps the clock back cannot drop a real workout.
+ */
+fun WorkoutSessionSnapshot.isTooShortToKeep(nowElapsedRealtimeMs: Long, nowEpochMs: Long): Boolean =
+    maxOf(elapsedMsAt(nowEpochMs), liveElapsedMs(nowElapsedRealtimeMs, nowEpochMs)) < MIN_WORKOUT_MS
+
 object WorkoutSessionTransitions {
     fun start(
         nowEpochMs: Long,
@@ -188,12 +199,16 @@ object WorkoutRecordingBus {
     private val mutableState = MutableStateFlow(WorkoutRecordingSnapshot())
     val state: StateFlow<WorkoutRecordingSnapshot> = mutableState
 
+    /**
+     * Publishes the live workout. The recording service knows nothing about the sync queue, so the
+     * pending count is carried over; it used to be reset to 0 by every tick of a running workout.
+     */
     fun publish(snapshot: WorkoutRecordingSnapshot) {
-        mutableState.value = snapshot
+        mutableState.update { snapshot.copy(pendingSyncCount = it.pendingSyncCount) }
     }
 
     fun publishPendingCount(count: Int) {
-        mutableState.value = mutableState.value.copy(pendingSyncCount = count.coerceAtLeast(0))
+        mutableState.update { it.copy(pendingSyncCount = count.coerceAtLeast(0)) }
     }
 }
 

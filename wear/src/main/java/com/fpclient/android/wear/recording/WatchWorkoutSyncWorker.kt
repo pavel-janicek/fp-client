@@ -13,6 +13,8 @@ import com.google.android.gms.wearable.Asset
 import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.Wearable
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.tasks.await
 import java.io.File
 
@@ -20,10 +22,18 @@ class WatchWorkoutSyncWorker(
     appContext: Context,
     workerParameters: WorkerParameters,
 ) : CoroutineWorker(appContext, workerParameters) {
-    override suspend fun doWork(): Result {
+    /** One run at a time: the periodic and the one-time run must not upload the same workout. */
+    override suspend fun doWork(): Result = runLock.withLock { syncPending() }
+
+    private suspend fun syncPending(): Result {
         val store = WatchWorkoutSyncStore(applicationContext)
         val pending = store.all()
-        if (pending.isEmpty()) return Result.success()
+        if (pending.isEmpty()) {
+            // Nothing left to do for a "Sync pending now"; never claim a sync nobody asked for.
+            if (WatchSyncStatus.outcome.value != null) WatchSyncStatus.publish(WatchSyncOutcome.SENT)
+            return Result.success()
+        }
+        WatchSyncStatus.publish(WatchSyncOutcome.SYNCING)
         val auth = WearAuthStore(applicationContext).state.first()
         val uploader = WatchActivityUploader()
 
@@ -48,15 +58,16 @@ class WatchWorkoutSyncWorker(
                 // A direct upload never passes through the phone, so the watch has to stamp the
                 // calorie estimate into the FIT itself (from the mirrored body profile).
                 val amended = amendFitForCalories(fit)
-                val uploaded = uploader.upload(workout, gpx, auth, amended ?: fit)
+                var failure = "Direct upload failed"
+                val uploaded = uploader.upload(workout, gpx, auth, amended ?: fit) { failure = it }
                 amended?.let { stale -> runCatching { stale.delete() } }
                 if (uploaded) {
                     store.remove(workout.sessionId)
                     continue
                 }
-                // Leave a visible reason in the queue instead of failing silently — the watch
-                // Home/Workout screens show the pending count and this explains the stuck state.
-                val reason = "Direct upload failed; waiting for phone to upload"
+                // Leave a visible reason in the queue instead of failing silently — Settings
+                // shows it under the sync buttons.
+                val reason = failure
                 store.update(workout.sessionId) { it.copy(lastError = reason) }
                 workout = workout.copy(lastError = reason)
             }
@@ -69,12 +80,19 @@ class WatchWorkoutSyncWorker(
                 // phone; with neither phone nor internet, wait and let whichever comes first win.
                 if (!isPhoneConnected()) {
                     WearLog.i(TAG, "Workout ${workout.sessionId}: no internet and no phone, retrying later")
+                    WatchSyncStatus.publish(WatchSyncOutcome.NO_CONNECTION)
                     return Result.retry()
                 }
-                if (!relayToPhone(workout)) return Result.retry()
+                if (!relayToPhone(workout)) {
+                    WatchSyncStatus.publish(WatchSyncOutcome.PHONE_HANDOVER_FAILED)
+                    return Result.retry()
+                }
                 store.update(workout.sessionId) { it.copy(relayRequested = true) }
             }
         }
+        WatchSyncStatus.publish(
+            if (store.all().isEmpty()) WatchSyncOutcome.SENT else WatchSyncOutcome.HANDED_TO_PHONE,
+        )
         return Result.success()
     }
 
@@ -147,6 +165,8 @@ class WatchWorkoutSyncWorker(
 }
 
 private const val TAG = "WatchWorkoutSync"
+
+private val runLock = Mutex()
 
 /**
  * Direct upload is tried once, for the signed-in owner, with internet — and never after the

@@ -58,12 +58,14 @@ class FitPubApplication : Application() {
         GarminConnectStore.removeFpWearLeftovers(this)
         // Garmin Connect relay imports: periodic only while this phone has a relay mailbox.
         GarminConnectWorker.schedulePeriodic(this)
+        // Suunto imports through the same relay (4.6.0): likewise only while a mailbox exists.
+        com.fpclient.android.suunto.SuuntoWorker.schedulePeriodic(this)
 
         // Configure osmdroid tile cache in app storage.
         @Suppress("DEPRECATION")
         val prefs = android.preference.PreferenceManager.getDefaultSharedPreferences(this)
         Configuration.getInstance().load(this, prefs)
-        Configuration.getInstance().userAgentValue = "FP-Client/4.5.0"
+        Configuration.getInstance().userAgentValue = "FP-Client/4.6.0"
 
         // osmdroid needs access to a writeable tile cache dir for modern scoped storage.
         Configuration.getInstance().osmdroidBasePath = filesDir

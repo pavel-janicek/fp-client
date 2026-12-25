@@ -95,19 +95,12 @@ class WearMainActivity : ComponentActivity() {
                     onPauseWorkout = { WorkoutRecordingController.pause(this) },
                     onResumeWorkout = { WorkoutRecordingController.resume(this) },
                     onStopWorkout = { WorkoutRecordingController.stop(this) },
-                    onSyncPending = {
-                        com.fpclient.android.wear.recording.WatchWorkoutSyncStore(this).resetRelayFlags()
-                        com.fpclient.android.wear.recording.WorkoutSyncScheduler.enqueue(this)
-                    },
+                    onSyncPending = ::syncPending,
                     onDiscardPending = {
                         com.fpclient.android.wear.recording.WatchWorkoutSyncStore(this).removeAll()
+                        com.fpclient.android.wear.recording.WatchSyncStatus.publish(null)
                     },
-                    onResolvePending = {
-                        // Forced full retry: clears the per-workout attempt flags so the worker
-                        // re-attempts every queued workout (direct upload first, then relay).
-                        com.fpclient.android.wear.recording.WatchWorkoutSyncStore(this).resetRelayFlags()
-                        com.fpclient.android.wear.recording.WorkoutSyncScheduler.enqueue(this)
-                    },
+                    onResolvePending = ::syncPending,
                     tileAction = tileAction,
                     onTileActionHandled = { tileAction = null },
                     onLowPowerModeChanged = { lowPower ->
@@ -158,6 +151,11 @@ class WearMainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    /** Retries every queued workout right away: direct upload first, then through the phone. */
+    private fun syncPending() {
+        lifecycleScope.launch { WorkoutSyncScheduler.syncNow(applicationContext) }
     }
 
     private fun signOut() {

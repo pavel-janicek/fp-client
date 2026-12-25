@@ -52,6 +52,9 @@ class WatchWorkoutSyncStore(context: Context) {
         write(read().map { it.copy(relayRequested = false, directUploadAttempted = false) })
     }
 
+    /** Newest stored reason a queued workout could not be uploaded from the watch, if any. */
+    fun lastError(): String? = all().mapNotNull { it.lastError }.lastOrNull()
+
     fun remove(sessionId: Long) = synchronized(lock) {
         val existing = read().firstOrNull { it.sessionId == sessionId }
         if (existing != null) {

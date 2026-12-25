@@ -61,6 +61,8 @@ class GarminConnectStore internal constructor(private val prefs: SharedPreferenc
         const val LAST_ERROR = "last_error"
         const val OBSOLETE_TESTING = "testing"
         const val WAKE_TOPIC = "wake_topic"
+        /** Tester switch of the Suunto card (4.6.0); not "testing", which init removes. */
+        const val TESTER = "tester_switch"
     }
 
     private val mutableMailbox = MutableStateFlow(readMailbox())
@@ -73,6 +75,19 @@ class GarminConnectStore internal constructor(private val prefs: SharedPreferenc
         // The tester switch of 4.1.0 (seven taps on the version); the card is open to everyone
         // since 4.2.0.
         if (prefs.contains(Keys.OBSOLETE_TESTING)) prefs.edit().remove(Keys.OBSOLETE_TESTING).apply()
+    }
+
+    private val mutableTester = MutableStateFlow(prefs.getBoolean(Keys.TESTER, false))
+
+    /**
+     * Tester switch (seven taps on the version in About). Used by the Suunto store in 4.6.0:
+     * it shows the Suunto card to testers until the Production API, as Garmin's did in 4.1.0.
+     */
+    val tester: StateFlow<Boolean> = mutableTester.asStateFlow()
+
+    fun setTester(on: Boolean) {
+        prefs.edit().putBoolean(Keys.TESTER, on).apply()
+        mutableTester.value = on
     }
 
     private fun readMailbox(): GarminConnectMailbox? {
@@ -143,6 +158,9 @@ class GarminConnectStore internal constructor(private val prefs: SharedPreferenc
 
     companion object {
         const val DEFAULT_RELAY = "https://connect.paveljanicek.cz"
+
+        /** The Suunto mailbox (FP Client 4.6.0): same shape, its own encrypted preferences. */
+        fun suunto(context: Context) = GarminConnectStore(openEncryptedPrefs(context, "fitpub_suunto"))
 
         /**
          * Removes what the FP Wear (Connect IQ) link of 4.0 test builds stored: its background

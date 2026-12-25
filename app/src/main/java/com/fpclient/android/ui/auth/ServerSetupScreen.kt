@@ -121,7 +121,7 @@ fun ServerSetupContent(
             ) {
                 Text("✏️", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "Vlastní",
+                    "Custom",
                     style = MaterialTheme.typography.labelMedium,
                     color = if (customMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center,
