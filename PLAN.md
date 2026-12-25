@@ -151,7 +151,21 @@ Progress ledger (kept up to date per iteration):
 
 ### Sports Wrapped (5.1) — ⬜ idea (maintainer, 2026-12-13)
 
-**Moved from 4.7.0 to 5.1 (maintainer, 2026-12-25).** Target: second half of November 2027, so it is out before people share their year in December. It is not built early and hidden in 5.0. Build and test on real data in September–October 2027, with time for translators (translations arrive in 5.0). "Sports Wrapped" is a working name; the final name is open.
+**Moved from 4.7.0 to 5.1 (maintainer, 2026-12-25).** Target: second half of November 2027, so it is out before people share their year in December. It is not built early and hidden in 5.0. Build and test on real data in September–October 2027, with time for translators (translations arrive in 5.0). "Sports Wrapped" is a working name.
+
+**Name and look (idea the maintainer liked, 2026-12-25):** **"Year on Tap"**, a pun on the pub in FitPub, drawn as a **pub receipt**: the period at the top, one line per sport with dots leading to the total, a joke line at the bottom ("Paid in full. Sweat.") and "FP Client". Only the receipt, no beer or other alcohol imagery. The pun does not translate literally: each language gets its own, e.g. Czech "Rok na účtence". To check: whether the name also fits the "Last 12 months" period.
+
+```
+        YEAR ON TAP
+           2027
+--------------------------
+Cycling ......... 3,965 km
+Running ............ 67 km
+Swimming ............ 12 h
+--------------------------
+     Paid in full. Sweat.
+         FP Client
+```
 
 **Idea.** A "wrapped" for the sporting year: one nice-looking card (or a short run of cards) that the user shares to social media through the Android share sheet. Inspiration: Strava's "Sportovní rok 2026" card — the year in a tab at the top, a big "Main sports" tile with the top sport and its distance, then a grid of tiles per sport (icon, sport name, total: km, or hours for swimming), the app's name at the bottom. Our own look and FP Client branding, nothing copied from Strava.
 
