@@ -24,6 +24,7 @@ import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.wear.ongoing.OngoingActivity
@@ -288,6 +289,12 @@ class WorkoutRecordingService : Service(), SensorEventListener {
         }
         val stoppedAt = System.currentTimeMillis()
         WearLog.i(TAG, "stopSession status=${current.status}")
+        if (current.status != WorkoutStatus.STOPPED &&
+            current.isTooShortToKeep(SystemClock.elapsedRealtime(), stoppedAt)
+        ) {
+            discardShortSession(current)
+            return
+        }
         session = WorkoutSessionTransitions.stop(current, stoppedAt)
         val stoppedSession = session!!
         sessionStore.save(session!!)
@@ -308,6 +315,26 @@ class WorkoutRecordingService : Service(), SensorEventListener {
                 stopSelf()
             }
         }
+    }
+
+    /**
+     * Drops a workout started and stopped by accident (e.g. a touch during a call) instead of
+     * queueing it: a two-second workout has nothing to upload. The stored session goes too,
+     * otherwise [restoreAfterRestart] would export and queue it after all.
+     */
+    private fun discardShortSession(current: WorkoutSessionSnapshot) {
+        WearLog.i(TAG, "discardShortSession: workout ${current.startedAtEpochMs} is under ${MIN_WORKOUT_MS / 1000} s")
+        stopSensors()
+        ticker?.cancel()
+        trackStore.delete(current.startedAtEpochMs)
+        session = null
+        sessionStore.clear()
+        metrics = WorkoutMetricsAccumulator()
+        requestWorkoutTileUpdate(this)
+        publish()
+        Toast.makeText(this, "Under ${MIN_WORKOUT_MS / 1000} s, not saved", Toast.LENGTH_LONG).show()
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        stopSelf()
     }
 
     private fun restoreSession() {

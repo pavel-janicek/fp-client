@@ -28,6 +28,7 @@ class WatchActivityUploader(
         gpxFile: File,
         auth: WearAuthState,
         fitFile: File? = null,
+        onFailure: (String) -> Unit = {},
     ): Boolean = withContext(Dispatchers.IO) {
         val primaryFile = fitFile?.takeIf { it.isFile } ?: gpxFile
         if (!auth.isSignedIn || auth.serverUrl.isBlank() || !primaryFile.isFile) return@withContext false
@@ -44,10 +45,17 @@ class WatchActivityUploader(
             signedRequest(uploadUrl, auth.token, csrf)
                 .post(multipart)
                 .build()
-        } ?: return@withContext false
+        }
+        if (response == null) {
+            onFailure("Server not reachable")
+            return@withContext false
+        }
 
             val uploaded = response.use { result ->
-                if (!result.isSuccessful) return@withContext false
+                if (!result.isSuccessful) {
+                    onFailure("Server refused the upload (${result.code})")
+                    return@withContext false
+                }
                 runCatching { json.decodeFromString<WatchUploadedActivity>(result.body?.string().orEmpty()) }
                     .getOrNull()
             }

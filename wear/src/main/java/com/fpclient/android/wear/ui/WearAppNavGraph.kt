@@ -135,6 +135,7 @@ fun WearAppNavGraph(
                 onDiscardPending = onDiscardPending,
                 onResolvePending = onResolvePending,
                 permissionRefreshKey = currentPermissionRefreshKey,
+                pendingCount = currentWorkoutSnapshot.pendingSyncCount,
             )
         }
         composable(WearRoutes.WORKOUT_SELECT) {

@@ -229,6 +229,18 @@ Privacy, `DefaultVisibilityStore`; "Only me", i.e. `PRIVATE`, unless the user ch
 
 Before 4.1.0 the watch stamped a fixed `PUBLIC` on every workout, whatever the phone app used.
 
+## Pending workouts and sync status (4.6.0)
+
+- **Short workouts are dropped.** A workout stopped within 10 s of its start (`MIN_WORKOUT_MS`) is an
+  accidental tap: `WorkoutRecordingService` deletes its track and shows "Under 10 s, not saved". The
+  duration is the longer of the wall-clock and monotonic ones, so a time sync cannot drop a real one.
+- **Pending count.** `WorkoutRecordingBus.publish` carries the count over; only the queue changes it.
+- **"Sync pending now"** (`WorkoutSyncScheduler.syncNow`) replaces a run waiting out its retry backoff,
+  but never one that is already uploading. `WatchWorkoutSyncWorker` runs one at a time, so the
+  periodic and the one-time run cannot upload the same workout twice.
+- **Result.** The worker publishes a `WatchSyncOutcome`; Settings shows it above the buttons together
+  with the stored reason (`PendingWatchWorkout.lastError`, e.g. "Server refused the upload (400)").
+
 ## Upload format and steps
 
 Both upload paths send the **FIT** whenever the watch produced one — the watch's direct upload and

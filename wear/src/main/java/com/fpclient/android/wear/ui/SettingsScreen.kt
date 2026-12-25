@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -20,8 +21,10 @@ import androidx.wear.compose.material.Scaffold
 import androidx.wear.compose.material.Text
 import androidx.wear.compose.material.TimeText
 import com.fpclient.android.wear.BuildConfig
+import com.fpclient.android.wear.recording.WatchSyncStatus
 import com.fpclient.android.wear.recording.WatchWorkoutSyncStore
 import com.fpclient.android.wear.recording.WorkoutRecordingController
+import com.fpclient.android.wear.recording.syncStatusText
 
 /**
  * Settings screen: app version / About summary, sensor-permission entry point,
@@ -34,13 +37,17 @@ fun SettingsScreen(
     onDiscardPending: () -> Unit = {},
     onResolvePending: () -> Unit = {},
     permissionRefreshKey: Int = 0,
+    pendingCount: Int = 0,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val missing = remember(permissionRefreshKey) { WorkoutRecordingController.missingPermissions(context) }
     val syncStore = remember { WatchWorkoutSyncStore(context) }
-    var pendingCount by remember { mutableStateOf(syncStore.all().size) }
-    var feedback by remember { mutableStateOf<String?>(null) }
+    val syncOutcome by WatchSyncStatus.outcome.collectAsState()
+    val lastError = remember(pendingCount, syncOutcome) { syncStore.lastError() }
+    var discarded by remember { mutableStateOf(false) }
+    val feedback = syncStatusText(syncOutcome, pendingCount, lastError)
+        ?: "Pending workouts discarded".takeIf { discarded && pendingCount == 0 }
 
     val listState = rememberRoundSafeListState()
     Scaffold(
@@ -93,49 +100,7 @@ fun SettingsScreen(
                         .padding(horizontal = textExtraInset()),
                 )
             }
-            if (pendingCount > 0) {
-                item {
-                    Button(
-                        onClick = {
-                            onSyncPending()
-                            feedback = "Sync triggered"
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 4.dp),
-                    ) {
-                        Text("Sync pending now")
-                    }
-                }
-                item {
-                    Button(
-                        onClick = {
-                            onDiscardPending()
-                            pendingCount = 0
-                            feedback = "Pending workouts discarded"
-                        },
-                        colors = ButtonDefaults.secondaryButtonColors(),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 4.dp),
-                    ) {
-                        Text("Discard pending")
-                    }
-                }
-                item {
-                    Button(
-                        onClick = {
-                            onResolvePending()
-                            feedback = "Full retry queued for pending workouts"
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 4.dp),
-                    ) {
-                        Text("Resolve pending")
-                    }
-                }
-            }
+            // Above the buttons: below them it would be off-screen right after the tap.
             feedback?.let { msg ->
                 item {
                     Text(
@@ -148,6 +113,42 @@ fun SettingsScreen(
                             .padding(top = 4.dp)
                             .padding(horizontal = textExtraInset()),
                     )
+                }
+            }
+            if (pendingCount > 0) {
+                item {
+                    Button(
+                        onClick = onSyncPending,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp),
+                    ) {
+                        Text("Sync pending now")
+                    }
+                }
+                item {
+                    Button(
+                        onClick = {
+                            onDiscardPending()
+                            discarded = true
+                        },
+                        colors = ButtonDefaults.secondaryButtonColors(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp),
+                    ) {
+                        Text("Discard pending")
+                    }
+                }
+                item {
+                    Button(
+                        onClick = onResolvePending,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp),
+                    ) {
+                        Text("Resolve pending")
+                    }
                 }
             }
             item {

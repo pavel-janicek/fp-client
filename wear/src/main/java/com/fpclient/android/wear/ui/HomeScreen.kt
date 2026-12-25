@@ -5,6 +5,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -41,6 +47,14 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberRoundSafeListState()
+    // Content that overflows gets room at the end, so Settings can be scrolled up to full size
+    // instead of staying shrunk and faded at the edge. Content that fits must not get it: it is
+    // centred, and the room would push the title under the clock. Re-measured when the items change.
+    var overflows by remember(authState, authStatus, phoneReachable, pendingSyncCount > 0) { mutableStateOf(false) }
+    LaunchedEffect(listState, authState, authStatus, phoneReachable, pendingSyncCount > 0) {
+        snapshotFlow { listState.canScrollForward || listState.canScrollBackward }
+            .collect { if (it) overflows = true }
+    }
     Scaffold(
         modifier = modifier,
         timeText = { TimeText() },
@@ -49,7 +63,7 @@ fun HomeScreen(
         RoundSafeList(
             modifier = Modifier.fillMaxSize(),
             state = listState,
-            contentPadding = listContentPadding(roomForLastItem = false),
+            contentPadding = listContentPadding(roomForLastItem = overflows),
             // Few items: centred on the screen, as the old auto-centring list did.
             verticalAlignment = Alignment.CenterVertically,
         ) {
