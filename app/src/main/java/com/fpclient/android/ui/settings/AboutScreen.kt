@@ -99,6 +99,15 @@ fun AboutScreen(onBack: () -> Unit) {
                                 }
                             },
                     )
+                    // Stays visible while the switch is on: the toast alone is easy to miss (4.6.1).
+                    if (suuntoTester) {
+                        Text(
+                            "✓ Suunto testing is on. The Suunto card is in Settings → Watches.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
+                    }
                 }
             }
             UpdateCheckCard()

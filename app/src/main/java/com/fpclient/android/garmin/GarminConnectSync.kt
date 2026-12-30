@@ -37,8 +37,8 @@ class GarminConnectSync(
 ) {
     private val json = Json { ignoreUnknownKeys = true }
 
-    /** How a sync ended, for the worker. */
-    enum class Outcome { DONE, RETRY }
+    /** How a sync ended, for the worker. EMPTY: linked, but nothing was waiting on the relay. */
+    enum class Outcome { DONE, EMPTY, RETRY }
 
     /**
      * Returns the URL to open in a Custom Tab: Garmin's sign-in for a new mailbox, or for the
@@ -204,7 +204,7 @@ class GarminConnectSync(
                 }
             }
         }
-        return finish(remaining, error, Outcome.DONE)
+        return finish(remaining, error, if (files.isEmpty()) Outcome.EMPTY else Outcome.DONE)
     }
 
     /**

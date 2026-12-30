@@ -53,7 +53,7 @@ private const val SUUNTO_URL = "https://www.suunto.com"
  *  - 7.1(k): the Suunto username never reaches the phone, FitPub or a description.
  */
 @Composable
-internal fun SuuntoCard(container: AppContainer) {
+internal fun SuuntoCard(container: AppContainer, onOpenNotifications: () -> Unit) {
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
     val scope = rememberCoroutineScope()
@@ -61,6 +61,7 @@ internal fun SuuntoCard(container: AppContainer) {
     val sync = container.suuntoSync
     val mailbox by store.mailbox.collectAsState()
     val status by store.status.collectAsState()
+    val push by container.pushSubscriptionStore.subscription.collectAsState()
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var consent by rememberSaveable { mutableStateOf(false) }
@@ -102,6 +103,17 @@ internal fun SuuntoCard(container: AppContainer) {
                 }
                 status.lastError?.let {
                     Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                }
+                if (push?.instantEnabled != true) {
+                    Text(
+                        "Instant delivery is off, so a workout can take 15 minutes or longer to arrive. " +
+                            "To get it within seconds, turn on mailbox push and then " +
+                            "\"Deliver instantly through ntfy\" in Settings → Notifications.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    OutlinedButton(onClick = onOpenNotifications, modifier = Modifier.fillMaxWidth()) {
+                        Text("Open notification settings")
+                    }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
