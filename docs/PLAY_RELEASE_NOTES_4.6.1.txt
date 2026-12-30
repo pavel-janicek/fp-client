@@ -1,0 +1,5 @@
+<en-US>
+4.6.1 (release 4.6.1):
+- Suunto (experimental, testers): the card tells you when instant delivery is off and takes you to the setting. Without it, FP Client now checks once more after two minutes, so workouts wait less.
+- Settings → About shows a lasting note while Suunto testing is on.
+</en-US>
