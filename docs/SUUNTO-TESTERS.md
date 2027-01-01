@@ -45,6 +45,7 @@ You need FP Client **4.6.0** or newer.
 
 1. In FP Client, go to **Settings → About**.
 2. Tap the line **Version 4.6.0 (…)** seven times. A short message says **Suunto testing on**.
+   From version 4.6.1, a line under the version also says that Suunto testing is on.
 
 Seven more taps switch it off again (**Suunto testing off**). Once Suunto is connected, the card
 stays visible even with testing off.
@@ -69,22 +70,37 @@ Imported workouts get your **default visibility** from **Settings → Privacy**,
 **Only me** unless you change it. Keep it for the test if you like. You can change each activity
 on FitPub later.
 
-## Step 6: Record and check
+## Step 6: Turn on instant delivery
+
+Without this step FP Client only looks for new workouts about every 15 minutes, and Android can
+stretch that to an hour when the phone is idle.
+
+1. Go to **Settings → Notifications**. In the **Mailbox push** card, tap **Enable mailbox push**.
+2. In the same card, switch on **Deliver instantly through ntfy**. You don't need to fill in
+   anything. **Status** should say it is connected.
+3. If the card says battery optimization is enabled, tap **Battery settings** and allow FP Client
+   unrestricted use. Otherwise Android may close the connection when the screen is off.
+
+If your FitPub server has push switched off, skip this step and use **Sync now** in the Suunto card
+when you don't want to wait.
+
+## Step 7: Record and check
 
 1. Record a short workout on the watch, 5–10 minutes is enough, and save it.
 2. Let it sync to the Suunto app, as you normally do.
-3. Wait a little. With instant delivery on (Settings → Notifications) the workout usually
-   arrives within seconds; otherwise FP Client checks every 15 minutes, or tap **Sync now** in the
-   card.
+3. Wait a little. With instant delivery on (step 6) the workout usually arrives within seconds
+   after the Suunto app has synced it. If it doesn't arrive, tap **Sync now** in the card and tell
+   us.
 4. You get a notification **Suunto activity imported to FitPub**. On FitPub, the activity's
    description is **Suunto** followed by your watch model.
 
-## Step 7: Tell us how it went
+## Step 8: Tell us how it went
 
 Write to the group:
 
 - your watch model and phone,
-- whether the workout arrived and how long it took,
+- whether the workout arrived by itself and how long it took,
+- whether instant delivery was on,
 - whether the map, distance, time, heart rate and activity type look right,
 - anything the card showed in red.
 

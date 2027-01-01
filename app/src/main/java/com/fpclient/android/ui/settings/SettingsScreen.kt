@@ -150,7 +150,9 @@ fun SettingsScreen(
                     if (sessionState.loggedIn) MailboxPushCard(container)
                 }
                 SettingsSection.WATCHES -> SectionPage {
-                    WatchesSection(container, appViewModel, onOpenWearWorkoutInbox)
+                    WatchesSection(container, appViewModel, onOpenWearWorkoutInbox) {
+                        section = SettingsSection.NOTIFICATIONS
+                    }
                 }
                 SettingsSection.PRIVACY -> SectionPage {
                     DefaultVisibilityCard(container)
@@ -417,6 +419,7 @@ private fun WatchesSection(
     container: AppContainer,
     appViewModel: AppViewModel,
     onOpenWearWorkoutInbox: () -> Unit,
+    onOpenNotifications: () -> Unit,
 ) {
     val watchPendingCount by container.wearWorkoutInboxStore.pendingCount.collectAsState()
     SettingsCard(
@@ -435,7 +438,7 @@ private fun WatchesSection(
     val suuntoTester by container.suuntoStore.tester.collectAsState()
     val suuntoMailbox by container.suuntoStore.mailbox.collectAsState()
     if (suuntoTester || suuntoMailbox != null) {
-        SuuntoCard(container)
+        SuuntoCard(container, onOpenNotifications)
     }
     // UNA Watch over Bluetooth (PLAN "UNA Watch import over Bluetooth"), manual sync only.
     UnaWatchCard(container)

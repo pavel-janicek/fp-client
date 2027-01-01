@@ -12,8 +12,8 @@ android {
         applicationId = "com.fpclient.android"
         minSdk = 26
         targetSdk = 36
-        versionCode = 76
-        versionName = "4.6.0"
+        versionCode = 78
+        versionName = "4.6.1"
     }
 
     signingConfigs {
